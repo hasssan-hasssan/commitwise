@@ -8,8 +8,8 @@ APP_NAME = "CommitWise"
 
 
 def get_config_dir() -> Path:
-    """Return the platform-specific global configuration directory."""
-    return Path(user_config_path(APP_NAME, appauthor=False))
+    """Return the roaming config directory on Windows and XDG config on Linux."""
+    return Path(user_config_path(APP_NAME, appauthor=False, roaming=True))
 
 
 def get_config_path() -> Path:
