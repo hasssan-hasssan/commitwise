@@ -53,8 +53,8 @@ jobs:
       - name: Build wheel and source distribution
         run: python -m build
 
-      - name: Install built wheel
-        run: python -m pip install --no-deps dist/*.whl
+      - name: Install built wheel and runtime dependencies
+        run: python -m pip install dist/*.whl
 
       - name: Smoke-test installed CLI
         run: |
