@@ -71,10 +71,11 @@ class GitClient:
 
     def get_staged_changes(self) -> StagedChanges:
         """Return staged paths and patch; never include unstaged changes."""
+        self.repository_root()
         raw_paths = self._run_read_only(
             "diff", "--cached", "--name-only", "-z"
         )
-        files = tuple(path for path in raw_paths.split("\\0") if path)
+        files = tuple(path for path in raw_paths.split("\0") if path)
         if not files:
             raise NoStagedChangesError(
                 "No staged files found. Run git add <files> first."
