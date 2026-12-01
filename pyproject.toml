@@ -16,7 +16,7 @@ keywords = ["git", "commit", "cli", "ai"]
 dependencies = [
   "requests>=2.31.0",
   "platformdirs>=4.2.0",
-  "tomlkit>=0.12.0",
+  "tomlkit>=0.12.0",\n  "pyperclip>=1.8.2",
 ]
 
 [project.optional-dependencies]
