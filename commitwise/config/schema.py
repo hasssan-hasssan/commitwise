@@ -60,7 +60,7 @@ def validate_config(config: Dict[str, Any]) -> None:
         elif not isinstance(value, expected_type):
             raise ValueError("{} must be a string.".format(key))
 
-    for key in ("local.base_url", "local.model", "online.base_url", "online.model"):
+    for key in ("local.base_url", "local.model", "online.base_url"):
         section, name = key.split(".", 1)
         if not config[section][name].strip():
             raise ValueError("{} cannot be empty.".format(key))

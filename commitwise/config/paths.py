@@ -1,10 +1,11 @@
 """Resolve CommitWise's per-user configuration paths."""
 
+import os
 from pathlib import Path
 
 from platformdirs import user_config_path
 
-APP_NAME = "CommitWise"
+APP_NAME = "CommitWise" if os.name == "nt" else "commitwise"
 
 
 def get_config_dir() -> Path:
