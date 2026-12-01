@@ -65,7 +65,7 @@ tests/
 
 ### Module responsibilities
 
-- **cli/**: parse arguments, dispatch commands, render progress/results, and copy the selected suggestion.
+- **cli.py**: parse arguments, dispatch provider/config commands, render results, and copy the selected suggestion.
 - **config/**: resolve the per-user configuration path, load/save TOML, apply defaults, and validate settings.
 - **core/git.py**: execute an allowlisted set of read-only Git commands and detect the repository root.
 - **core/diff.py**: obtain staged file metadata and staged diff; enforce the configured diff-size ceiling before any provider request.
@@ -118,7 +118,7 @@ The initial allowlist is limited to read operations needed for:
 - staged file/status inspection;
 - staged diff retrieval.
 
-The implementation and tests must make it difficult to accidentally introduce mutating Git commands.
+The implementation and tests must make it difficult to accidentally introduce mutating Git commands. The legacy file-based commit flow and automatic commit implementation are removed from the MVP CLI.
 
 ## 6. AI provider contract
 
@@ -142,7 +142,7 @@ The transport format may be JSON internally, for example:
 }
 ```
 
-The application validates the JSON shape, suggestion count, non-empty values, English-only output policy, and Conventional Commit header syntax before showing anything to the user. Invalid output is not displayed as a suggestion.
+The application validates the JSON shape, suggestion count, non-empty single-line values, distinctness, and Conventional Commit header syntax before showing anything to the user. English output is explicitly requested in the prompt. Invalid output is not displayed as a suggestion.
 
 There is no provider fallback. The selected provider either succeeds or returns a clear error.
 
@@ -167,13 +167,13 @@ Configuration is shared across repositories and stored in the user's configurati
 - Windows: `%APPDATA%\\CommitWise\\config.toml`
 - Linux: `~/.config/commitwise/config.toml`
 
-The CLI and manual editing operate on this same file. The OpenRouter API key is stored in this file for the MVP, but must be masked in configuration output. The config file must not be committed to a project repository.
+The CLI and manual editing operate on this same file. The OpenRouter API key is stored in this file for the MVP, but must be masked in configuration output. The CLI exposes `config show`, `config path`, and `config set`. The config file must not be committed to a project repository.
 
 The exact default diff-size limit and final TOML schema remain implementation decisions to settle before the configuration module is finalized.
 
 ## 9. CLI output and user control
 
-Show the selected provider/model, staged-change summary, progress, and exactly three suggestions. The first suggestion is marked as the model's recommended choice. The user selects a suggestion to copy it. CommitWise does not execute the final commit.
+Show the selected provider, staged-change summary, progress, and exactly three suggestions. The user selects a suggestion to copy it. CommitWise does not execute the final commit.
 
 Large changes should trigger a clear waiting-time notice while processing. Changes above the configured hard limit are rejected before contacting the AI provider; the user is asked to split them into smaller commits. CommitWise must not truncate or silently split the diff.
 
