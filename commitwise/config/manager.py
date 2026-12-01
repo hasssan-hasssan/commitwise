@@ -125,6 +125,7 @@ class ConfigManager:
                 result[section_name] = values
                 continue
             result[section_name] = {
-                key: value for key, value in values.items()
+                key: value.unwrap() if hasattr(value, "unwrap") else value
+                for key, value in values.items()
             }
         return result
