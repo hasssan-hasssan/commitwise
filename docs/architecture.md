@@ -2,39 +2,36 @@
 
 **Product:** CommitWise  
 **Slogan:** Commit your code Wisely ...  
-**Purpose:** Generate three English Conventional Commit message suggestions from the Git staged diff.
+**Purpose:** Generate exactly three English Conventional Commit suggestions from the Git staged diff.
 
-## 1. Product boundaries
+## Product boundaries
 
-CommitWise is a commit-message generator, not a Git workflow automation tool.
+CommitWise is a commit-message assistant, not a Git automation tool.
 
 - The user stages files.
-- CommitWise reads repository metadata and the staged diff only.
-- The user explicitly selects either the local or online AI provider.
+- CommitWise reads repository metadata and staged diff only.
+- The user explicitly selects local Ollama or online OpenRouter.
 - CommitWise validates and displays exactly three suggestions.
 - The user selects and copies one suggestion, then runs `git commit` themselves.
 
-CommitWise must never run Git commands that modify the working tree, index, refs, or commit history. In particular, it must not run `git add`, `git commit`, `git reset`, `git checkout`, `git switch`, `git restore`, or equivalent mutating operations.
+CommitWise must never run commands that modify the working tree, index, refs, or commit history. In particular, it must not run `git add`, `git commit`, `git reset`, `git checkout`, `git switch`, `git restore`, or equivalent mutating operations.
 
-## 2. CLI contract
-
-Primary commands:
+## CLI contract
 
 - `commitwise --ai-local`: use Ollama.
 - `commitwise --ai-online`: use OpenRouter.
+- The flags are mutually exclusive. There is no generic `--ai` flag and no implicit provider fallback.
+- `commitwise config show`: display global configuration with secrets masked.
+- `commitwise config path`: display the global configuration path.
+- `commitwise config set KEY VALUE`: update one allowlisted setting.
 
-The flags are mutually exclusive. There is no generic `--ai` flag and no implicit provider fallback. A provider configuration or availability error is reported to the user rather than silently switching providers.
-
-Configuration commands are exposed under `commitwise config`. The CLI is the supported interface for common changes; the same global TOML file can also be edited manually.
-
-## 3. Proposed package layout
+## Package layout
 
 ```text
 commitwise/
 ├── __init__.py
 ├── __main__.py
 ├── cli.py
-├── __main__.py
 ├── config/
 │   ├── __init__.py
 │   ├── manager.py
@@ -49,6 +46,7 @@ commitwise/
 ├── providers/
 │   ├── __init__.py
 │   ├── base.py
+│   ├── factory.py
 │   ├── ollama.py
 │   └── openrouter.py
 ├── prompts/
@@ -57,147 +55,135 @@ commitwise/
 └── errors.py
 
 tests/
-├── unit/
-└── integration/
+└── unit/
 ```
 
-### Module responsibilities
+### Responsibilities
 
-- **cli.py**: parse arguments, dispatch provider/config commands, render results, and copy the selected suggestion.
-- **config/**: resolve the per-user configuration path, load/save TOML, apply defaults, and validate settings.
-- **core/git.py**: execute an allowlisted set of read-only Git commands and detect the repository root.
-- **core/diff.py**: obtain staged file metadata and staged diff; enforce the configured diff-size ceiling before any provider request.
-- **core/generator.py**: orchestrate provider calls, retry eligible transient failures, and pass results through validation.
-- **core/validation.py**: validate the structured provider response and each Conventional Commit message.
-- **providers/base.py**: shared provider interface and response contract.
-- **providers/ollama.py**: Ollama HTTP integration.
-- **providers/openrouter.py**: OpenRouter-compatible chat completions integration.
-- **prompts/**: the single authoritative prompt and output instructions.
-- **errors.py**: typed application, Git, configuration, provider, and validation exceptions.
+- **cli.py**: parse arguments, dispatch explicit provider/config commands, render results, and copy the selected suggestion.
+- **config/**: resolve per-user paths, load/save TOML, apply defaults, and validate settings.
+- **core/git.py**: execute an allowlisted set of read-only Git commands.
+- **core/diff.py**: collect staged files and diff; enforce the configured byte limit before any provider request.
+- **core/generator.py**: orchestrate a selected provider and retry eligible transient failures.
+- **core/validation.py**: validate exactly three distinct single-line Conventional Commit headers.
+- **providers/base.py**: shared provider interface, HTTP status mapping, and JSON response parsing.
+- **providers/factory.py**: instantiate only the explicitly selected provider.
+- **providers/ollama.py**: stream local Ollama chat responses.
+- **providers/openrouter.py**: call OpenRouter's OpenAI-compatible chat completions endpoint.
+- **prompts/**: hold the single authoritative model prompt.
+- **errors.py**: typed application, Git, configuration, and provider exceptions.
 
-## 4. Data flow
+## Data flow
 
 ```text
 CLI arguments
     |
     v
-Load and validate global config
+Load global configuration
     |
     v
 Read-only Git inspection
     |
     v
-Staged diff + staged file summary
+Staged diff + file summary
     |
     v
-Diff size check ---- over limit ---> stop; explain how to split the changes
+Diff size check ---- over limit ---> stop; ask user to split changes
     |
     v
 Explicit provider (Ollama or OpenRouter)
     |
     v
-Structured response parsing
+Receive complete response
     |
     v
-Validate exactly three Conventional Commit messages
+Parse JSON and validate exactly three suggestions
     |
     v
-Display suggestions -> user selects -> copy to clipboard
+Display -> user selects -> copy to clipboard
+    |
+    v
+User runs git commit manually
 ```
 
-No provider request is made when there are no staged changes, the staged diff is empty, or the diff exceeds the configured limit.
+No provider request is made when no files are staged, the staged diff is empty, or the diff exceeds the configured limit.
 
-## 5. Git safety contract
+## Git safety
 
-Git access is read-only. The Git layer should use argument arrays with `subprocess.run`, never shell command strings. It should check command exit codes and surface actionable errors.
+Git access is read-only. The Git layer uses argument arrays with `subprocess.run`, never shell command strings. Its allowlist is limited to repository root discovery, staged file listing, and staged diff retrieval.
 
-The initial allowlist is limited to read operations needed for:
-- repository root discovery;
-- staged file/status inspection;
-- staged diff retrieval.
+The legacy file-based commit flow and automatic commit implementation are removed from the MVP CLI. Tests may create temporary Git repositories and commits as fixtures; the CommitWise runtime itself must never mutate a user's repository.
 
-The implementation and tests must make it difficult to accidentally introduce mutating Git commands. The legacy file-based commit flow and automatic commit implementation are removed from the MVP CLI.
+## AI provider contract
 
-## 6. AI provider contract
-
-Both providers implement the same interface: receive a staged diff and return a structured result containing exactly three candidate messages. The transport behavior may differ by provider: Ollama must use streaming, while OpenRouter may use a normal non-streaming response for the MVP.
-
-The model must:
+Both providers receive the staged diff and return exactly three validated suggestions. The model is instructed to:
 - analyze only the supplied staged diff;
-- return exactly three English suggestions;
+- return three distinct English suggestions;
 - use Conventional Commits syntax;
+- return only a JSON object with a `suggestions` array;
 - produce no explanation, preamble, markdown fences, or unrelated text.
 
-The transport format may be JSON internally, for example:
+Example transport payload:
 
 ```json
 {
   "suggestions": [
     "feat(auth): add email verification",
-    "feat(auth): support email verification",
-    "feat: add email verification to registration"
+    "fix(auth): reject expired verification tokens",
+    "test(auth): cover email verification flow"
   ]
 }
 ```
 
-The application validates the JSON shape, suggestion count, non-empty single-line values, distinctness, and Conventional Commit header syntax before showing anything to the user. English output is explicitly requested in the prompt. Invalid output is not displayed as a suggestion.
+The application validates JSON shape, suggestion count, non-empty single-line values, distinctness, and Conventional Commit header syntax. Invalid output is rejected and never shown as a suggestion. English is requested in the prompt rather than inferred through language detection.
 
-There is no provider fallback. The selected provider either succeeds or returns a clear error.
+There is no provider fallback. A configuration or provider error is reported to the user.
 
-### Local Ollama streaming
+### Ollama streaming and timeout recovery
 
-- Send Ollama chat requests with `stream: true` and consume newline-delimited JSON events incrementally.
-- Append each event's content fragment to an in-memory response buffer as it arrives. Do not treat an individual fragment as a complete answer and do not display partial commit suggestions.
-- Use separate connect and read timeouts. The read timeout applies to the wait between streamed chunks, so a long generation remains alive as long as Ollama continues sending chunks within that interval.
-- If the stream ends normally, parse and validate the complete accumulated response exactly once.
-- If the connection or read times out, the current Ollama streaming request cannot be resumed from its last token through the standard API. Retry the generation as a new request, discard the incomplete buffer, and accept only a complete validated response. Never concatenate fragments from separate generation attempts.
-- Keep the retry limit at three total generation attempts, shared with the existing transient-failure policy. Do not start a parallel generation while an earlier attempt may still be running.
-- This is a safe restart, not token-level resume. True continuation of the same generation would require server-side resumable-generation support, which is not part of the MVP.
+- Send `/api/chat` requests with `stream: true` and consume newline-delimited JSON events incrementally.
+- Append content fragments to an in-memory buffer. A fragment is not a complete suggestion, and partial suggestions are never displayed.
+- Use a 10-second connect timeout and the configured local timeout as the read timeout between chunks.
+- On normal stream completion, parse and validate the accumulated response once.
+- If the connection/read times out or the stream ends prematurely, discard that attempt's buffer and retry the entire generation.
+- Never combine fragments from separate attempts. The standard Ollama API does not resume a generation from an arbitrary token.
+- Retry up to three total attempts. Do not start a parallel generation while an earlier attempt is still active.
 
-## 7. Retry policy
+This is a safe restart, not token-level resume.
 
-Retry up to three total attempts for transient failures such as connection errors, timeouts, and retryable server responses. For Ollama, each timeout restarts the complete generation and discards that attempt's partial stream; it does not resume at the last received token. Do not retry permanent failures such as invalid credentials, invalid configuration, or unsupported model errors. After the final failed attempt, report that all three attempts failed.
+### OpenRouter
 
-## 8. Global configuration
+Use the OpenRouter `/chat/completions` endpoint with a bearer API key and a normal non-streaming response for the MVP. No OpenAI SDK is required.
 
-Configuration is shared across repositories and stored in the user's configuration directory:
+## Retry policy
+
+Retry up to three total attempts for transient failures: connection errors, timeouts, HTTP 429, and HTTP 5xx. Do not retry permanent failures such as invalid credentials, invalid configuration, unsupported models, or invalid model output. Use short bounded backoff delays of one and two seconds. After the final transient failure, report that all three attempts failed.
+
+## Global configuration
+
+Configuration is shared across repositories:
 
 - Windows: `%APPDATA%\\CommitWise\\config.toml`
 - Linux: `~/.config/commitwise/config.toml`
 
-The CLI and manual editing operate on this same file. The OpenRouter API key is stored in this file for the MVP, but must be masked in configuration output. The CLI exposes `config show`, `config path`, and `config set`. The config file must not be committed to a project repository.
+The OpenRouter API key is stored in this file for the MVP and must be masked in configuration output. The initial staged-diff limit is **50,000 bytes** and is configurable. The initial local model is `llama3.1`; OpenRouter model and API key must be configured before online use.
 
-The initial default diff-size limit is 50,000 bytes and is configurable through the global settings.
+## CLI output and user control
 
-## 9. CLI output and user control
+Show the selected provider, staged file/size summary, a waiting notice, and exactly three suggestions. The user selects one to copy. If clipboard access is unavailable, show the selected message for manual copying. CommitWise never executes the final commit.
 
-Show the selected provider, staged-change summary, progress, and exactly three suggestions. The user selects a suggestion to copy it. CommitWise does not execute the final commit.
+Changes above the hard limit are rejected before contacting the AI provider. The user is asked to split them into smaller commits. No truncation or automatic chunking is performed.
 
-Large changes should trigger a clear waiting-time notice while processing. Changes above the configured hard limit are rejected before contacting the AI provider; the user is asked to split them into smaller commits. CommitWise must not truncate or silently split the diff.
+## Platforms and dependencies
 
-## 10. MVP platform and packaging
+- Supported platforms: Windows and Linux.
+- Python: 3.9 or newer.
+- Runtime dependencies: `requests`, `platformdirs`, `tomlkit`, and `pyperclip`.
+- CLI parsing uses standard-library `argparse`.
 
-- Python package distributed as `commitwise` on PyPI.
-- Windows and Linux support.
-- Global installation with pip is the recommended user installation path.
-- Keep the implementation cross-platform by using standard Python path/process APIs and a small set of explicit dependencies.
-- Prefer the standard-library `argparse` for the CLI to keep the initial dependency footprint small.
+## Explicitly deferred
 
-## 11. Initial dependency direction
-
-Runtime dependencies:
-
-- `requests`: HTTP communication with both Ollama and OpenRouter.
-- `platformdirs`: reliable per-user configuration directory resolution.
-- `tomlkit`: TOML parsing and writing while retaining Python 3.9 compatibility.
-- `pyperclip`: clipboard integration, with clear platform-specific error handling.
-
-Do not add the OpenAI SDK solely for OpenRouter; its HTTP API is OpenAI-compatible and can be called through the shared HTTP layer.
-
-## 12. Explicitly deferred
-
-The MVP does not include:
-- configurable suggestion count (the MVP always requests three);
+- configurable suggestion count;
 - macOS support;
 - OS credential vault integration;
 - automatic diff chunking;
@@ -206,15 +192,12 @@ The MVP does not include:
 - configurable commit-message styles;
 - advanced interactive configuration wizards.
 
-## 13. Implementation order
+## Implementation status
 
-1. Package layout, exceptions, and project metadata.
-2. Global configuration paths, schema, and manager.
-3. Read-only Git inspection and staged-diff size enforcement.
-4. Shared provider interface and Ollama/OpenRouter adapters.
-5. Prompt, structured response parsing, and Conventional Commit validation.
-6. Generator orchestration and retry policy.
-7. CLI commands, output, and clipboard selection.
-8. Unit/integration tests, Windows/Linux CI, README, and PyPI release workflow.
+1. Global configuration and read-only Git/diff analysis: implemented.
+2. Ollama/OpenRouter providers, prompt, validation, and retry orchestration: implemented.
+3. Explicit CLI provider selection, config commands, selection/copy workflow: implemented.
+4. README and architecture documentation: updated.
+5. Cross-platform automated test execution and CI verification: pending.
 
-The architecture should stay intentionally small: build the smallest reliable implementation that fulfills the product contract.
+The MVP should remain intentionally small: build the smallest reliable implementation that fulfills the product contract.
