@@ -10,14 +10,13 @@ import pyperclip
 from commitwise import __version__
 from commitwise.config.manager import ConfigError, ConfigManager
 from commitwise.core.diff import DiffAnalyzer
-from commitwise.core.generator import CommitMessageGenerator
+from commitwise.core.generator import CommitMessageGenerator, TRANSIENT_ERRORS
 from commitwise.core.git import GitClient
 from commitwise.errors import (
     CommitWiseError,
     DiffTooLargeError,
     NoStagedChangesError,
 )
-from commitwise.core.generator import TRANSIENT_ERRORS
 from commitwise.providers.factory import create_provider
 
 

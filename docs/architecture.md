@@ -33,10 +33,8 @@ Configuration commands are exposed under `commitwise config`. The CLI is the sup
 commitwise/
 ├── __init__.py
 ├── __main__.py
-├── cli/
-│   ├── __init__.py
-│   ├── commands.py
-│   └── output.py
+├── cli.py
+├── __main__.py
 ├── config/
 │   ├── __init__.py
 │   ├── manager.py
@@ -169,7 +167,7 @@ Configuration is shared across repositories and stored in the user's configurati
 
 The CLI and manual editing operate on this same file. The OpenRouter API key is stored in this file for the MVP, but must be masked in configuration output. The CLI exposes `config show`, `config path`, and `config set`. The config file must not be committed to a project repository.
 
-The exact default diff-size limit and final TOML schema remain implementation decisions to settle before the configuration module is finalized.
+The initial default diff-size limit is 50,000 bytes and is configurable through the global settings.
 
 ## 9. CLI output and user control
 
@@ -187,7 +185,7 @@ Large changes should trigger a clear waiting-time notice while processing. Chang
 
 ## 11. Initial dependency direction
 
-Proposed runtime dependencies, subject to confirmation during implementation:
+Runtime dependencies:
 
 - `requests`: HTTP communication with both Ollama and OpenRouter.
 - `platformdirs`: reliable per-user configuration directory resolution.
