@@ -68,7 +68,7 @@ def test_ollama_consumes_stream_and_collects_complete_json(monkeypatch):
     assert provider.generate("diff --git ...") == SUGGESTIONS
     assert captured["json"]["stream"] is True
     assert captured["stream"] is True
-    assert captured["timeout"] == (90, 90)
+    # The connect timeout is fixed at 10s; read timeout follows config.\n    assert captured["timeout"] == (10, 90)
     assert response.closed is True
 
 
