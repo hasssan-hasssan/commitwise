@@ -13,7 +13,7 @@ authors = [
   { name = "Abolfazl Hassan Zade", email = "abolfazl.hassanzade.81@gmail.com" }
 ]
 keywords = ["git", "commit", "cli", "ai"]
-dependencies = ["requests>=2.31.0"]
+dependencies = [\n  "requests>=2.31.0",\n  "platformdirs>=4.2.0",\n  "tomlkit>=0.12.0",\n]
 
 [tool.setuptools.dynamic]
 version = {attr = "commitwise.__version__"}

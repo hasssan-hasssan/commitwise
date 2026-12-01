@@ -1,0 +1,17 @@
+"""Resolve CommitWise's per-user configuration paths."""
+
+from pathlib import Path
+
+from platformdirs import user_config_path
+
+APP_NAME = "CommitWise"
+
+
+def get_config_dir() -> Path:
+    """Return the platform-specific global configuration directory."""
+    return Path(user_config_path(APP_NAME, appauthor=False))
+
+
+def get_config_path() -> Path:
+    """Return the path to the global TOML configuration file."""
+    return get_config_dir() / "config.toml"
