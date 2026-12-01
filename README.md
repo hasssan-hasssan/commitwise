@@ -25,7 +25,7 @@ working tree or Git history.
 
 ## Requirements
 
-- Python 3.9 or newer.
+- Python 3.15 or newer.
 - Git installed and available on `PATH`.
 - For local mode: [Ollama](https://ollama.com/) installed and running with a model pulled.
 - For online mode: an OpenRouter API key and a configured model.

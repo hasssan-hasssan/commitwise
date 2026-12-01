@@ -177,7 +177,7 @@ Changes above the hard limit are rejected before contacting the AI provider. The
 ## Platforms and dependencies
 
 - Supported platforms: Windows and Linux.
-- Python: 3.9 or newer.
+- Python: 3.15 or newer.
 - Runtime dependencies: `requests`, `platformdirs`, `tomlkit`, and `pyperclip`.
 - CLI parsing uses standard-library `argparse`.
 

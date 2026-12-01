@@ -7,7 +7,7 @@ name = "commitwise"
 dynamic = ["version"]
 description = "Generate clean Git commit messages with AI"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.15"
 license = { text = "MIT" }
 authors = [
   { name = "Abolfazl Hassan Zade", email = "abolfazl.hassanzade.81@gmail.com" }
