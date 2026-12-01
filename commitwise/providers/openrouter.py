@@ -49,7 +49,7 @@ class OpenRouterProvider(AIProvider):
                 url,
                 json=payload,
                 headers={"Authorization": "Bearer {}".format(self.api_key)},
-                timeout=(self.timeout, self.timeout),
+                timeout=(10, self.timeout),
             )
             try:
                 self.check_http_response(response)

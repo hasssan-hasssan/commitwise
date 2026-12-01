@@ -36,7 +36,7 @@ class OllamaProvider(AIProvider):
                 url,
                 json=payload,
                 stream=True,
-                timeout=(self.timeout, self.timeout),
+                timeout=(10, self.timeout),
             )
             self.check_http_response(response)
             content = []
