@@ -170,3 +170,40 @@ def test_invalid_model_output_is_not_retried():
         CommitMessageGenerator(Provider(), sleep=sleep).generate("diff")
 
     assert calls == []
+
+
+def test_ollama_restarts_after_interrupted_stream_without_reusing_partial_output(monkeypatch):
+    partial = FakeResponse([
+        json.dumps({
+            "message": {"content": '{"suggestions": ["feat(partial)'},
+            "done": False,
+        }).encode("utf-8")
+    ])
+    complete_payload = json.dumps({"suggestions": SUGGESTIONS})
+    complete = FakeResponse([
+        json.dumps({
+            "message": {"content": complete_payload[:40]},
+            "done": False,
+        }).encode("utf-8"),
+        json.dumps({
+            "message": {"content": complete_payload[40:]},
+            "done": False,
+        }).encode("utf-8"),
+        json.dumps({"done": True}).encode("utf-8"),
+    ])
+    responses = [partial, complete]
+    calls = []
+
+    def fake_post(*args, **kwargs):
+        calls.append(kwargs)
+        return responses.pop(0)
+
+    monkeypatch.setattr("commitwise.providers.ollama.requests.post", fake_post)
+    provider = OllamaProvider("http://localhost:11434", "qwen2.5", 90)
+
+    result = CommitMessageGenerator(provider, sleep=lambda delay: None).generate("diff")
+
+    assert result == SUGGESTIONS
+    assert len(calls) == 2
+    assert partial.closed is True
+    assert complete.closed is True
