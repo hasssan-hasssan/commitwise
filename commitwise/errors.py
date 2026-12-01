@@ -104,3 +104,32 @@ class AIProviderRateLimitError(AIError):
     """AIProvider rate limit exceeded"""
 
     pass
+
+
+class GitError(CommitWiseError):
+    """Base exception for read-only Git operations."""
+
+
+class NotGitRepositoryError(GitError):
+    """Raised when the current directory is not inside a Git repository."""
+
+
+class GitCommandError(GitError):
+    """Raised when an allowed read-only Git command fails."""
+
+
+class EmptyStagedDiffError(GitError):
+    """Raised when the index contains no diff to analyze."""
+
+
+class DiffTooLargeError(CommitWiseError):
+    """Raised when the staged diff exceeds the configured byte limit."""
+
+    def __init__(self, actual_size: int, maximum_size: int) -> None:
+        self.actual_size = actual_size
+        self.maximum_size = maximum_size
+        super().__init__(
+            "Staged diff is {} bytes; the configured limit is {} bytes.".format(
+                actual_size, maximum_size
+            )
+        )
