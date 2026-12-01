@@ -122,7 +122,7 @@ The implementation and tests must make it difficult to accidentally introduce mu
 
 ## 6. AI provider contract
 
-Both providers implement the same interface: receive a staged diff and return a structured result containing exactly three candidate messages.
+Both providers implement the same interface: receive a staged diff and return a structured result containing exactly three candidate messages. The transport behavior may differ by provider: Ollama must use streaming, while OpenRouter may use a normal non-streaming response for the MVP.
 
 The model must:
 - analyze only the supplied staged diff;
@@ -146,9 +146,19 @@ The application validates the JSON shape, suggestion count, non-empty values, En
 
 There is no provider fallback. The selected provider either succeeds or returns a clear error.
 
+### Local Ollama streaming
+
+- Send Ollama chat requests with `stream: true` and consume newline-delimited JSON events incrementally.
+- Append each event's content fragment to an in-memory response buffer as it arrives. Do not treat an individual fragment as a complete answer and do not display partial commit suggestions.
+- Use separate connect and read timeouts. The read timeout applies to the wait between streamed chunks, so a long generation remains alive as long as Ollama continues sending chunks within that interval.
+- If the stream ends normally, parse and validate the complete accumulated response exactly once.
+- If the connection or read times out, the current Ollama streaming request cannot be resumed from its last token through the standard API. Retry the generation as a new request, discard the incomplete buffer, and accept only a complete validated response. Never concatenate fragments from separate generation attempts.
+- Keep the retry limit at three total generation attempts, shared with the existing transient-failure policy. Do not start a parallel generation while an earlier attempt may still be running.
+- This is a safe restart, not token-level resume. True continuation of the same generation would require server-side resumable-generation support, which is not part of the MVP.
+
 ## 7. Retry policy
 
-Retry up to three total attempts for transient failures such as connection errors, timeouts, and retryable server responses. Do not retry permanent failures such as invalid credentials, invalid configuration, or unsupported model errors. After the final failed attempt, report that all three attempts failed.
+Retry up to three total attempts for transient failures such as connection errors, timeouts, and retryable server responses. For Ollama, each timeout restarts the complete generation and discards that attempt's partial stream; it does not resume at the last received token. Do not retry permanent failures such as invalid credentials, invalid configuration, or unsupported model errors. After the final failed attempt, report that all three attempts failed.
 
 ## 8. Global configuration
 
