@@ -106,7 +106,7 @@ diffs automatically.
 
 Configuration is stored per user:
 
-- **Windows:** `%APPDATA%\\CommitWise\\config.toml`
+- **Windows:** `%APPDATA%\CommitWise\config.toml`
 - **Linux:** `~/.config/commitwise/config.toml`
 
 Show the configuration (the API key is masked):

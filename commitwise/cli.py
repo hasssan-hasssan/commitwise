@@ -13,11 +13,11 @@ from commitwise.core.diff import DiffAnalyzer
 from commitwise.core.generator import CommitMessageGenerator
 from commitwise.core.git import GitClient
 from commitwise.errors import (
-    AIProviderTimeout,
     CommitWiseError,
     DiffTooLargeError,
     NoStagedChangesError,
 )
+from commitwise.core.generator import TRANSIENT_ERRORS
 from commitwise.providers.factory import create_provider
 
 
@@ -167,9 +167,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             file=sys.stderr,
         )
         return 1
-    except AIProviderTimeout as exc:
+    except TRANSIENT_ERRORS as exc:
         print(
-            "The AI provider timed out after three attempts.\n{}".format(exc),
+            "The AI provider failed after three attempts.\n{}".format(exc),
             file=sys.stderr,
         )
         return 1
