@@ -193,4 +193,4 @@ Changes above the hard limit are rejected before contacting the AI provider. The
 3. Explicit CLI provider selection, config commands, selection/copy workflow: implemented.
 4. Whole-diff grounding prompt and stricter structural validation: implemented.
 5. README and architecture documentation: updated.
-6. Cross-platform automated test execution and CI verification: pending.
+6. Cross-platform automated test execution and CI verification on Python 3.15 (Windows and Linux): verified.

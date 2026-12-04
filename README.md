@@ -2,6 +2,8 @@
 
 **Commit your code Wisely ...**
 
+**Current version:** `0.2.0`
+
 CommitWise analyzes your Git **staged diff** and suggests three concise, English
 [Conventional Commits](https://www.conventionalcommits.org/) messages using an AI model.
 
@@ -106,7 +108,7 @@ diffs automatically.
 
 Configuration is stored per user:
 
-- **Windows:** `%APPDATA%\CommitWise\config.toml`
+- **Windows:** `%APPDATA%\\CommitWise\\config.toml`
 - **Linux:** `~/.config/commitwise/config.toml`
 
 Show the configuration (the API key is masked):
