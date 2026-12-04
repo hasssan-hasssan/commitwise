@@ -1,0 +1,62 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - "refactor/mvp-architecture"
+  pull_request:
+    branches:
+      - "master"
+
+jobs:
+  test:
+    name: Python 3.15 on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Run unit tests
+        run: python -m pytest -q
+
+  build:
+    name: Build and smoke-test package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+
+      - name: Install build frontend
+        run: python -m pip install --upgrade build
+
+      - name: Build wheel and source distribution
+        run: python -m build
+
+      - name: Install built wheel and runtime dependencies
+        run: python -m pip install dist/*.whl
+
+      - name: Smoke-test installed CLI
+        run: |
+          commitwise --help
+          python -m commitwise --help

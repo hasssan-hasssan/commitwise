@@ -1,96 +1,184 @@
+"""Command-line interface for CommitWise's safe, staged-diff workflow."""
+
+import argparse
+import json
 import sys
+from typing import List, Optional
+
+import pyperclip
 
 from commitwise import __version__
-from commitwise.cli_utils import (
-    build_parser,
-)
-from commitwise.git_utils import (
-    get_staged_diff,
-    git_commit_with_message,
-    confirm_commit,
-)
-from commitwise.file_source import read_commit_file
-from commitwise.ai_source import generate_ai_commit_message
+from commitwise.config.manager import ConfigError, ConfigManager
+from commitwise.core.diff import DiffAnalyzer
+from commitwise.core.generator import CommitMessageGenerator, TRANSIENT_ERRORS
+from commitwise.core.git import GitClient
 from commitwise.errors import (
     CommitWiseError,
+    DiffTooLargeError,
     NoStagedChangesError,
-    UserAbortError,
-    AIProviderTimeout,
-    AIProviderAuthError,
 )
+from commitwise.providers.factory import create_provider
 
 
-def main() -> None:
-    parser = build_parser()
-    args = parser.parse_args()
+def build_parser() -> argparse.ArgumentParser:
+    """Build the public CLI; provider selection is explicit and exclusive."""
+    parser = argparse.ArgumentParser(
+        prog="commitwise",
+        description="Commit your code Wisely ...",
+    )
+    parser.add_argument(
+        "--version", "-V", action="version",
+        version="commitwise {}".format(__version__),
+    )
+    provider_group = parser.add_mutually_exclusive_group()
+    provider_group.add_argument(
+        "--ai-local", action="store_true",
+        help="Generate suggestions with the local Ollama model.",
+    )
+    provider_group.add_argument(
+        "--ai-online", action="store_true",
+        help="Generate suggestions with OpenRouter.",
+    )
 
-    # version flag
-    if args.version:
-        print(f"commitwise {__version__}")
-        sys.exit(0)
+    commands = parser.add_subparsers(dest="command")
+    config_parser = commands.add_parser("config", help="Manage global configuration.")
+    config_commands = config_parser.add_subparsers(dest="config_command")
 
-    # [X] both flags used
-    if args.ai and args.file:
-        parser.error("Use either --ai or --file, not both.")
+    config_commands.add_parser("show", help="Show global configuration (secrets masked).")
+    config_commands.add_parser("path", help="Show the global configuration file path.")
 
-    # [X] no mode selected
-    if not args.ai and not args.file:
-        parser.print_help()
-        sys.exit(0)
+    set_parser = config_commands.add_parser("set", help="Set one global configuration value.")
+    set_parser.add_argument("key", help="Dotted setting name, e.g. online.model.")
+    set_parser.add_argument("value", help="New setting value.")
+
+    return parser
+
+
+def _show_no_staged_files(mode: str) -> None:
+    command = "commitwise --ai-online" if mode == "online" else "commitwise --ai-local"
+    print(
+        "No staged files found!\n\n"
+        "No files have been staged for commit.\n\n"
+        "Please stage your changes first:\n\n"
+        "git add <files>\n\n"
+        "Then run:\n\n"
+        "{}".format(command),
+        file=sys.stderr,
+    )
+
+
+def _run_config(args: argparse.Namespace, manager: ConfigManager) -> int:
+    if args.config_command == "show":
+        print(json.dumps(manager.get_masked_config(), indent=2, sort_keys=True))
+        return 0
+    if args.config_command == "path":
+        print(str(manager.config_path))
+        return 0
+    if args.config_command == "set":
+        manager.set_value(args.key, args.value)
+        displayed = manager.get_masked_config()
+        section, name = args.key.split(".", 1)
+        print("{} = {}".format(args.key, json.dumps(displayed[section][name])))
+        return 0
+    print("Use 'commitwise config --help' to see configuration commands.")
+    return 0
+
+
+def _run_generation(mode: str, manager: ConfigManager) -> int:
+    config = manager.load()
+    analysis = DiffAnalyzer(
+        GitClient(),
+        max_diff_size=config["general"]["max_diff_size"],
+    ).analyze()
+
+    print(
+        "Analyzing {} staged file(s) ({} bytes).".format(
+            len(analysis.files), analysis.size_bytes
+        )
+    )
+    if mode == "local":
+        print("Generating with Ollama; response is received incrementally.")
+    else:
+        print("Generating with OpenRouter.")
+
+    provider = create_provider(mode, config)
+    suggestions = CommitMessageGenerator(provider).generate(analysis.diff)
+
+    print("\nCommit message suggestions:\n")
+    for index, suggestion in enumerate(suggestions, start=1):
+        print("{}. {}".format(index, suggestion))
 
     try:
-        # AI mode
-        if args.ai:
-            diff = get_staged_diff()
-            message = generate_ai_commit_message(diff)
+        selected = input("\nSelect a suggestion to copy [1-3, q to quit]: ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print("\nSelection cancelled.")
+        return 0
 
-            if not confirm_commit(message):
-                print("\n\nCommit aborted.")
-                sys.exit(0)
+    if selected.lower() == "q":
+        print("No suggestion selected.")
+        return 0
+    if selected not in ("1", "2", "3"):
+        print("Invalid selection. No message was copied.", file=sys.stderr)
+        return 2
 
-            git_commit_with_message(message)
-            return
+    message = suggestions[int(selected) - 1]
+    try:
+        pyperclip.copy(message)
+        print("\nCopied to clipboard. Run this yourself when ready:")
+    except pyperclip.PyperclipException:
+        print("\nClipboard is unavailable. Copy the message manually:")
+        print(message)
+        return 0
 
-        # File mode
-        if args.file:
-            message = read_commit_file(args.file)
-            git_commit_with_message(message)
-            return
+    print('git commit -m "{}"'.format(message.replace('"', '\\"')))
+    return 0
 
-    except UserAbortError:
-        print("\nCommit aborted.")
-        sys.exit(0)
 
-    except AIProviderTimeout:
-        print(
-            "\n[X] AI provider timed out.\n\n"
-            "This may happen due to a large diff or slow local inference.\n"
-            "Try committing smaller changes or another AI provider."
-        )
-        sys.exit(2)
+def main(argv: Optional[List[str]] = None) -> int:
+    """Run a CLI command and translate expected errors into useful messages."""
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    manager = ConfigManager()
 
-    except AIProviderAuthError:
-        print(
-            "\n[X] AI authentication failed.\n\n"
-            "Please check your API key configuration."
-        )
-        sys.exit(3)
+    if args.command == "config":
+        try:
+            return _run_config(args, manager)
+        except (ConfigError, ValueError) as exc:
+            print("Error: {}".format(exc), file=sys.stderr)
+            return 1
 
+    mode = "local" if args.ai_local else "online" if args.ai_online else None
+    if mode is None:
+        parser.print_help()
+        return 0
+
+    try:
+        return _run_generation(mode, manager)
     except NoStagedChangesError:
+        _show_no_staged_files(mode)
+        return 1
+    except DiffTooLargeError as exc:
         print(
-            "\n[X] No staged changes found.\n\n"
-            "Please run `git add` before using CommitWise."
+            "Staged diff is too large ({} bytes; limit: {} bytes).\n"
+            "Split the changes into smaller commits and try again.".format(
+                exc.actual_size, exc.maximum_size
+            ),
+            file=sys.stderr,
         )
-        sys.exit(0)
-
-    except CommitWiseError as e:
-        print(f"\n[X] {e}", file=sys.stderr)
-        sys.exit(1)
-
-    except Exception as e:
-        print(f"\n[X] {e}", file=sys.stderr)
-        sys.exit(1)
+        return 1
+    except TRANSIENT_ERRORS as exc:
+        print(
+            "The AI provider failed after three attempts.\n{}".format(exc),
+            file=sys.stderr,
+        )
+        return 1
+    except (CommitWiseError, ConfigError) as exc:
+        print("Error: {}".format(exc), file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\nCancelled.")
+        return 130
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -5,15 +5,25 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "commitwise"
 dynamic = ["version"]
-description = "Generate clean git commit messages from files or AI"
+description = "AI-powered Git commit message suggestions from staged diffs"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.15"
 license = { text = "MIT" }
 authors = [
   { name = "Abolfazl Hassan Zade", email = "abolfazl.hassanzade.81@gmail.com" }
 ]
-keywords = ["git", "commit", "cli", "ai"]
-dependencies = ["requests>=2.31.0"]
+keywords = ["git", "commit", "cli", "ai", "conventional-commits", "ollama", "openrouter"]
+dependencies = [
+  "requests>=2.31.0",
+  "platformdirs>=4.2.0",
+  "tomlkit>=0.12.0",
+  "pyperclip>=1.8.2",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=9.1,<10.0",
+]
 
 [tool.setuptools.dynamic]
 version = {attr = "commitwise.__version__"}
