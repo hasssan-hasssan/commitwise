@@ -2,65 +2,90 @@
 
 **Commit your code Wisely ...**
 
-**Current version:** `0.2.0`
+[![PyPI version](https://img.shields.io/pypi/v/commitwise)](https://pypi.org/project/commitwise/)
+[![Python](https://img.shields.io/badge/python-3.15%2B-blue)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-CommitWise analyzes your Git **staged diff** and suggests three concise, English
-[Conventional Commits](https://www.conventionalcommits.org/) messages using an AI model.
+CommitWise is an AI-powered command-line assistant that turns your **Git staged changes** into three clear, English [Conventional Commit](https://www.conventionalcommits.org/) message suggestions.
 
-It is a commit-message assistant, not a Git automation tool:
-- You stage the files yourself.
-- CommitWise reads staged changes only.
-- You choose one of the three suggestions and copy it.
-- You run `git commit` yourself.
+Choose the AI provider that fits your workflow:
+- **Local:** run a model on your machine with [Ollama](https://ollama.com/).
+- **Online:** generate suggestions with a model available through [OpenRouter](https://openrouter.ai/).
 
-CommitWise never stages files, creates commits, resets the index, or changes your
-working tree or Git history.
+> **You stay in control.** CommitWise suggests commit messages; it never creates commits or changes your Git repository.
 
-## Features
+## Why CommitWise?
 
-- Local AI with Ollama, using streamed responses.
-- Online AI with OpenRouter.
-- Exactly three validated Conventional Commit suggestions.
-- Global configuration shared across repositories.
-- Staged-diff size limit to help keep commits focused.
-- Windows and Linux support.
+Writing a good commit message takes attention away from the code you're working on. CommitWise reads the changes you've already staged, asks your selected AI provider for three alternatives, validates their format, and lets you choose the one you want.
 
-## Requirements
+- **Three suggestions, one staged diff:** every suggestion describes the complete staged change set, not an individual file.
+- **Your choice of AI:** use Ollama locally or OpenRouter online.
+- **Conventional Commits:** suggestions follow the Conventional Commits header format.
+- **Safe by design:** Git access is read-only; you decide what gets committed.
+- **Global settings:** configure providers once and reuse the settings across repositories.
+- **Focused changes:** a configurable diff-size limit helps keep commits manageable.
 
-- Python 3.15 or newer.
-- Git installed and available on `PATH`.
-- For local mode: [Ollama](https://ollama.com/) installed and running with a model pulled.
-- For online mode: an OpenRouter API key and a configured model.
+## Quick start
 
-## Installation
+### 1. Requirements
+
+- Python **3.15 or newer**
+- Git installed and available on your `PATH`
+- One configured AI provider:
+  - Ollama running locally with a model downloaded, or
+  - an OpenRouter API key and model name
+
+### 2. Install
 
 ```bash
 pip install commitwise
 ```
 
-## Local AI (Ollama)
+### 3. Stage your changes and generate suggestions
 
-Start Ollama and download a model, for example:
+Stage the files you want to describe:
 
 ```bash
-ollama pull llama3.1
+git add <files>
 ```
 
-The default local endpoint is `http://localhost:11434`, and the default model is
-`llama3.1`. Ollama responses are consumed incrementally. If a stream is interrupted,
-CommitWise discards that incomplete attempt and retries the generation from the start
-(up to three total attempts); the standard Ollama API does not resume a generation
-from an arbitrary token.
-
-Run:
+Then choose **one** provider:
 
 ```bash
 commitwise --ai-local
 ```
 
-## Online AI (OpenRouter)
+or:
 
-Set your OpenRouter model and API key in the global configuration:
+```bash
+commitwise --ai-online
+```
+
+CommitWise displays three suggestions and asks you to select one. The selected message is copied to your clipboard when a clipboard backend is available. Review it, then run the Git commit command yourself.
+
+## Choose a provider
+
+### Local AI with Ollama
+
+Start Ollama and download a model. For example:
+
+```bash
+ollama pull llama3.1
+```
+
+The default local endpoint is `http://localhost:11434`, and the default model is `llama3.1`.
+
+Run CommitWise:
+
+```bash
+commitwise --ai-local
+```
+
+Ollama responses are streamed while they are generated. If a stream is interrupted, CommitWise discards the incomplete response and retries the generation from the beginning. It makes up to three total attempts; it does not attempt token-level resume.
+
+### Online AI with OpenRouter
+
+Configure your OpenRouter model and API key:
 
 ```bash
 commitwise config set online.model "your-provider/your-model"
@@ -73,51 +98,24 @@ Then run:
 commitwise --ai-online
 ```
 
-The API key is masked when configuration is displayed.
+The API key is stored in your per-user configuration file and masked when configuration is displayed. Treat that file as sensitive and do not share it.
 
-## Usage
+## Configuration
 
-First, stage the changes you want included:
+Settings are stored globally for your user account, so you do not need to configure every repository separately.
 
-```bash
-git add <files>
-```
+| Platform | Configuration path |
+| --- | --- |
+| Windows | `%APPDATA%\\CommitWise\\config.toml` |
+| Linux | `~/.config/commitwise/config.toml` |
 
-Choose exactly one provider:
-
-```bash
-commitwise --ai-local
-```
-
-or:
-
-```bash
-commitwise --ai-online
-```
-
-CommitWise checks the staged diff against the configured size limit, requests three
-suggestions, validates them, and asks you to select one. The selected message is copied
-to the clipboard when a clipboard backend is available. You then run the Git commit
-command yourself.
-
-If no files are staged, no AI request is made. If the staged diff exceeds the configured
-limit, split the changes into smaller commits; CommitWise does not truncate or split
-diffs automatically.
-
-## Global configuration
-
-Configuration is stored per user:
-
-- **Windows:** `%APPDATA%\\CommitWise\\config.toml`
-- **Linux:** `~/.config/commitwise/config.toml`
-
-Show the configuration (the API key is masked):
+Show the current configuration (with secrets masked):
 
 ```bash
 commitwise config show
 ```
 
-Show the configuration file path:
+Show the configuration file location:
 
 ```bash
 commitwise config path
@@ -130,28 +128,42 @@ commitwise config set local.model "qwen2.5-coder"
 commitwise config set general.max_diff_size 50000
 ```
 
-The initial diff-size limit is 50,000 bytes and can be changed.
+The default staged-diff limit is **50,000 bytes**. If the staged diff exceeds the configured limit, CommitWise stops before contacting the AI provider and asks you to split the work into smaller commits.
 
-## Safety and scope
+## Safety and behavior
 
-- Only `git diff --cached` data is sent to the selected provider.
-- The local and online provider flags are mutually exclusive.
-- There is no automatic provider fallback.
-- CommitWise does not execute `git add`, `git commit`, `git reset`,
-  `git checkout`, `git switch`, or `git restore`.
-- Exactly three suggestions are required; invalid model output is rejected.
+CommitWise is intentionally limited to suggesting messages:
+
+- It reads **staged changes only**; unstaged working-tree changes are not included.
+- It does not run `git add`, `git commit`, `git reset`, `git checkout`, `git switch`, or `git restore`.
+- It does not stage, commit, reset, or otherwise modify your working tree, index, refs, or Git history.
+- If nothing is staged or the staged diff is empty, it stops without making an AI request.
+- The local and online flags are mutually exclusive. There is no automatic provider fallback.
+- It requests exactly three single-line Conventional Commit suggestions and rejects structurally invalid output.
+- It does not truncate or automatically split large diffs.
+
+Always review the generated message before using it. AI suggestions can be imperfect, especially when the change itself is ambiguous.
 
 ## Development
 
-Install development dependencies and run the test suite:
+Clone the repository, install the development dependencies, and run the test suite:
 
 ```bash
-pip install -e ".[dev]"
-pytest
+git clone https://github.com/hasssan-hasssan/commitwise.git
+cd commitwise
+python -m pip install -e ".[dev]"
+python -m pytest -q
 ```
 
-## Links
+The CI workflow runs the unit tests on Windows and Linux with Python 3.15 and builds the package to smoke-test the installed CLI.
 
-- [GitHub repository](https://github.com/hasssan-hasssan/commitwise)
-- [PyPI package](https://pypi.org/project/commitwise/)
-- [Report an issue](https://github.com/hasssan-hasssan/commitwise/issues)
+## Project links
+
+- [Source code](https://github.com/hasssan-hasssan/commitwise)
+- [Changelog](CHANGELOG.md)
+- [Architecture overview](docs/architecture.md)
+- [Report a bug or request a feature](https://github.com/hasssan-hasssan/commitwise/issues)
+
+---
+
+**Commit your code Wisely ...**
