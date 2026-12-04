@@ -46,6 +46,28 @@ def test_validate_suggestions_requires_three_conventional_messages():
         validate_suggestions(["just a message", *SUGGESTIONS[1:]])
 
 
+def test_validate_suggestions_rejects_case_only_duplicates():
+    suggestions = [
+        "feat(auth): Add email verification",
+        "feat(AUTH): add email verification",
+        "test(auth): cover email verification flow",
+    ]
+
+    with pytest.raises(ValueError, match="three distinct"):
+        validate_suggestions(suggestions)
+
+
+def test_validate_suggestions_rejects_empty_description():
+    suggestions = [
+        "feat(auth): ",
+        "fix(auth): reject expired verification tokens",
+        "test(auth): cover email verification flow",
+    ]
+
+    with pytest.raises(ValueError, match="Invalid Conventional Commit"):
+        validate_suggestions(suggestions)
+
+
 def test_ollama_consumes_stream_and_collects_complete_json(monkeypatch):
     payload = json.dumps({"suggestions": SUGGESTIONS})
     fragments = [payload[:25], payload[25:60], payload[60:]]
@@ -68,7 +90,9 @@ def test_ollama_consumes_stream_and_collects_complete_json(monkeypatch):
     assert provider.generate("diff --git ...") == SUGGESTIONS
     assert captured["json"]["stream"] is True
     assert captured["stream"] is True
-    # The connect timeout is fixed at 10s; read timeout follows config.\n    assert captured["timeout"] == (10, 90)
+    # The connect timeout is fixed at 10s; read timeout follows config.
+    assert captured["timeout"] == (10, 90)
+    assert captured["json"]["options"]["temperature"] == 0.2
     assert response.closed is True
 
 
