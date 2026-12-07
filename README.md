@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/hasssan-hasssan/commitwise/master/docs/assets/commitwise-banner.png" alt="CommitWise Banner" width="100%"  style="border-radius: 5px">
+</p>
+
 # CommitWise
 
 **Commit your code Wisely ...**
