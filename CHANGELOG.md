@@ -8,11 +8,16 @@ functionality and patch versions contain backward-compatible fixes.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-19
+
 ### Added
 - Staged-change preview with file list, insertion/deletion counts, diff size, and explicit opt-in before scanning or contacting an AI provider.
 - Read-only `commitwise doctor` diagnostics for Python, Git, repository, global configuration, Ollama model availability, and OpenRouter credentials.
 - Diagnostics can inspect built-in defaults without creating or modifying the user's config file.
 - Local staged-diff secret detection before AI provider creation or requests. Likely credentials in added lines block generation; reports omit matched values, and binary diffs fail closed.
+
+### Changed
+- Improved the commit message generation prompt for more accurate, consistent, and evidence-based suggestions.
 
 ## [0.2.0] - 2026-12-04
 
