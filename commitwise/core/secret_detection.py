@@ -2,6 +2,7 @@
 import re
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
+
 from commitwise.errors import SecretScanError
 
 
@@ -15,22 +16,25 @@ class SecretFinding:
 
 class SecretScanner:
     """Scan added lines in a unified staged diff for likely credentials."""
-    _HUNK_RE = re.compile(r"^@@ -\\d+(?:,\\d+)? \\+(\\d+)(?:,\\d+)? @@")
+    _HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
     _PATTERNS: Tuple[Tuple[str, re.Pattern], ...] = (
         ("Private key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
-        ("AWS access key", re.compile(r"\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b")),
-        ("GitHub token", re.compile(r"\\bgh[pousr]_[A-Za-z0-9]{30,}\\b")),
-        ("Slack token", re.compile(r"\\bxox[baprs]-[A-Za-z0-9-]{10,}\\b")),
-        ("Google API key", re.compile(r"\\bAIza[0-9A-Za-z_-]{30,}\\b")),
+        ("AWS access key", re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")),
+        ("GitHub token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b")),
+        ("Slack token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b")),
+        ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{30,}\b")),
     )
     _ASSIGNMENT_RE = re.compile(
-        r"""(?ix)\\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|private[_-]?key)\\b\\s*[:=]\\s*["']([^"']{8,})["']"""
+        r"""(?ix)\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|private[_-]?key)\b\s*[:=]\s*["']([^"']{8,})["']"""
     )
-    _PLACEHOLDERS = {"changeme", "change-me", "your-secret", "your_api_key",
-                     "example", "placeholder", "not-a-secret", "xxxxxxxx",
-                     "replace-me", "dummy-value"}
+    _PLACEHOLDERS = {
+        "changeme", "change-me", "your-secret", "your_api_key",
+        "example", "placeholder", "not-a-secret", "xxxxxxxx",
+        "replace-me", "dummy-value",
+    }
 
     def scan(self, diff: str) -> Tuple[SecretFinding, ...]:
+        """Inspect additions only; malformed input blocks generation."""
         if not isinstance(diff, str):
             raise SecretScanError("Secret scanning received invalid diff data.")
         findings: List[SecretFinding] = []
@@ -56,12 +60,14 @@ class SecretScanner:
                 if new_line is None or current_file is None:
                     continue
                 if line.startswith("+") and not line.startswith("+++"):
-                    for category in self._categories(line[1:]):
-                        findings.append(SecretFinding(current_file, new_line, category))
+                    findings.extend(
+                        SecretFinding(current_file, new_line, category)
+                        for category in self._categories(line[1:])
+                    )
                     new_line += 1
                 elif line.startswith(" "):
                     new_line += 1
-                elif line.startswith("-") or line.startswith("\\\\"):
+                elif line.startswith("-") or line.startswith("\\"):
                     continue
         except SecretScanError:
             raise
