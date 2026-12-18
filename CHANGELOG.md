@@ -6,7 +6,12 @@ The project follows [Semantic Versioning](https://semver.org/). While the major
 version is zero, the public interface may change; minor versions introduce
 functionality and patch versions contain backward-compatible fixes.
 
-## [0.2.0] - Unreleased
+## [Unreleased]
+
+### Added
+- Local staged-diff secret detection before AI provider creation or requests. Likely credentials in added lines block generation; reports omit matched values, and binary diffs fail closed.
+
+## [0.2.0] - 2026-12-04
 
 ### Added
 - Explicit local AI generation with Ollama through `commitwise --ai-local`.
