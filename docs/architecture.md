@@ -23,7 +23,8 @@ CommitWise must never run commands that modify the working tree, index, refs, or
 - The flags are mutually exclusive. There is no generic `--ai` flag and no implicit provider fallback.
 - `commitwise config show`: display global configuration with secrets masked.
 - `commitwise config path`: display the global configuration path.
-- `commitwise config set KEY VALUE`: update one allowlisted setting.\n- `commitwise doctor`: run read-only environment and provider diagnostics.
+- `commitwise config set KEY VALUE`: update one allowlisted setting.
+- `commitwise doctor`: run read-only environment and provider diagnostics.\n- `commitwise doctor`: run read-only environment and provider diagnostics.
 
 ## Package layout
 
@@ -39,6 +40,7 @@ commitwise/
 │   └── schema.py
 ├── core/
 │   ├── __init__.py
+│   ├── diagnostics.py
 │   ├── git.py
 │   ├── diff.py
 │   ├── generator.py
@@ -85,7 +87,13 @@ Load global configuration
 Read-only Git inspection
     |
     v
-Staged diff + file summary
+Staged diff + file summary and line statistics
+    |
+    v
+User reviews preview and confirms (default: cancel)
+    |
+    v
+Secret scan
     |
     v
 Diff size check ---- over limit ---> stop; ask user to split changes
@@ -175,7 +183,15 @@ Changes above the hard limit are rejected before contacting the AI provider. The
 - Runtime dependencies: `requests`, `platformdirs`, `tomlkit`, and `pyperclip`.
 - CLI parsing uses standard-library `argparse`.
 
-## Diagnostics\n\nThe `doctor` command is read-only. It does not create a missing config file, modify settings, download models, or generate AI content. It reports PASS/WARN/FAIL for the Python version, Git executable, repository context, global config validity, local Ollama endpoint/model, and OpenRouter endpoint/credentials. Provider checks have short bounded timeouts. Missing optional provider configuration or an unreachable service is a warning; missing required runtime prerequisites or rejected configured OpenRouter credentials is a failure. The command exits non-zero when at least one check fails.\n\n## Diff preview\n\nBefore scanning or sending a diff to a provider, the CLI displays staged file paths, file count, insertion/deletion totals, byte size, and binary-content status. The user must explicitly answer `y` to continue; Enter, `n`, EOF, and Ctrl+C cancel safely. No patch contents or secret values are printed in the preview. The configured hard size limit remains enforced, and no truncation or automatic splitting occurs.\n\n## Explicitly deferred
+## Diagnostics\n\nThe `doctor` command is read-only. It does not create a missing config file, modify settings, download models, or generate AI content. It reports PASS/WARN/FAIL for the Python version, Git executable, repository context, global config validity, local Ollama endpoint/model, and OpenRouter endpoint/credentials. Provider checks have short bounded timeouts. Missing optional provider configuration or an unreachable service is a warning; missing required runtime prerequisites or rejected configured OpenRouter credentials is a failure. The command exits non-zero when at least one check fails.\n\n## Diff preview\n\nBefore scanning or sending a diff to a provider, the CLI displays staged file paths, file count, insertion/deletion totals, byte size, and binary-content status. The user must explicitly answer `y` to continue; Enter, `n`, EOF, and Ctrl+C cancel safely. No patch contents or secret values are printed in the preview. The configured hard size limit remains enforced, and no truncation or automatic splitting occurs.\n\n## Diagnostics
+
+The `doctor` command is read-only. It does not create a missing config file, modify settings, download models, or generate AI content. It reports PASS/WARN/FAIL for the Python version, Git executable, repository context, global config validity, local Ollama endpoint/model, and OpenRouter endpoint/credentials. Provider checks have short bounded timeouts. Missing optional provider configuration or an unreachable service is a warning; missing required runtime prerequisites or rejected configured OpenRouter credentials is a failure. The command exits non-zero when at least one check fails.
+
+## Diff preview
+
+Before scanning or sending a diff to a provider, the CLI displays staged file paths, file count, insertion/deletion totals, byte size, and binary-content status. The user must explicitly answer `y` to continue; Enter, `n`, EOF, and Ctrl+C cancel safely. No patch contents or secret values are printed in the preview. The configured hard size limit remains enforced, and no truncation or automatic splitting occurs.
+
+## Explicitly deferred
 
 - configurable suggestion count;
 - macOS support;

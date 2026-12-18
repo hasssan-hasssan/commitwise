@@ -68,7 +68,7 @@ def _show_diff_preview(analysis) -> bool:
         print("  Binary content: detected (will be blocked by the safety scanner)")
     print("  Changed files:")
     for path in analysis.files:
-        print("    - {}".format(path))
+        print("    - {}".format(repr(path)))
     try:
         answer = input("\nSend this staged diff to the selected AI provider? [y/N]: ").strip().lower()
     except (EOFError, KeyboardInterrupt):

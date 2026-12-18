@@ -105,7 +105,7 @@ class DiagnosticRunner:
                 missing.append("online.model")
             return [DiagnosticResult("WARN", "OpenRouter", "Not configured: {}.".format(", ".join(missing)))]
         try:
-            response = requests.get(base_url + "/models", headers={"Authorization": "Bearer {}".format(settings["api_key"])}, timeout=(3, 5))
+            response = requests.get(base_url + "/key", headers={"Authorization": "Bearer {}".format(settings["api_key"])}, timeout=(3, 5))
             try:
                 if response.status_code in (401, 403):
                     return [DiagnosticResult("FAIL", "OpenRouter", "Configured API credentials were rejected.")]
@@ -115,4 +115,4 @@ class DiagnosticRunner:
                 response.close()
         except requests.exceptions.RequestException:
             return [DiagnosticResult("WARN", "OpenRouter", "Unable to reach {}.".format(base_url))]
-        return [DiagnosticResult("PASS", "OpenRouter", "Endpoint is reachable and credentials were accepted; configured model: {}.".format(settings["model"]))]
+        return [DiagnosticResult("PASS", "OpenRouter", "Endpoint is reachable and credentials were accepted; configured model: {} (model availability is not checked).".format(settings["model"]))]

@@ -60,4 +60,5 @@ jobs:
       - name: Smoke-test installed CLI
         run: |
           commitwise --help
+          commitwise doctor --help
           python -m commitwise --help
