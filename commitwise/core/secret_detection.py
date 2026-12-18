@@ -42,6 +42,10 @@ class SecretScanner:
         new_line: Optional[int] = None
         try:
             for line in diff.splitlines():
+                if line.startswith("Binary files ") or line == "GIT binary patch":
+                    raise SecretScanError(
+                        "Binary staged changes cannot be scanned safely; generation was blocked."
+                    )
                 if line.startswith("diff --git "):
                     current_file, new_line = None, None
                     continue
