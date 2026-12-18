@@ -32,7 +32,7 @@ class GitClient:
         allowed_commands = {
             ("rev-parse", "--show-toplevel"),
             ("diff", "--cached", "--name-only", "-z"),
-            ("diff", "--cached", "--no-ext-diff", "--no-color", "--unified=3"),
+            ("diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-color", "--unified=3"),
         }
         if tuple(args) not in allowed_commands:
             raise ValueError("Git command is not in the read-only allowlist.")
@@ -82,7 +82,7 @@ class GitClient:
             )
 
         diff = self._run_read_only(
-            "diff", "--cached", "--no-ext-diff", "--no-color", "--unified=3"
+            "diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-color", "--unified=3"
         )
         if not diff.strip():
             raise EmptyStagedDiffError(
