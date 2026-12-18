@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "refactor/mvp-architecture"
+      - "feature/secret-detection"
   pull_request:
     branches:
       - "master"
