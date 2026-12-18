@@ -1,11 +1,15 @@
 import pytest
+
 from commitwise.core.secret_detection import SecretScanner
 from commitwise.errors import SecretScanError
 
 
 def diff_for(line):
-    return ("diff --git a/config.py b/config.py\\n--- a/config.py\\n+++ b/config.py\\n"
-            "@@ -1,0 +2,1 @@\\n+" + line + "\\n")
+    return (
+        "diff --git a/config.py b/config.py\n"
+        "--- a/config.py\n+++ b/config.py\n"
+        "@@ -1,0 +2,1 @@\n+" + line + "\n"
+    )
 
 
 def test_detects_aws_key():
@@ -48,12 +52,14 @@ def test_ignores_placeholders_and_normal_text(line):
 
 
 def test_removed_secret_is_not_reported():
-    diff = ("diff --git a/a b/a\\n--- a/a\\n+++ b/a\\n"
-            "@@ -1 +1,0 @@\\n-PASSWORD = \"removed-secret-value\"\\n")
+    diff = (
+        "diff --git a/a b/a\n--- a/a\n+++ b/a\n"
+        "@@ -1 +1,0 @@\n-PASSWORD = \"removed-secret-value\"\n"
+    )
     assert SecretScanner().scan(diff) == ()
 
 
 def test_malformed_hunk_fails_closed():
-    diff = "diff --git a/a b/a\\n--- a/a\\n+++ b/a\\n@@ malformed @@\\n"
+    diff = "diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ malformed @@\n"
     with pytest.raises(SecretScanError):
         SecretScanner().scan(diff)
