@@ -40,6 +40,7 @@ class SecretScanner:
         findings: List[SecretFinding] = []
         current_file: Optional[str] = None
         new_line: Optional[int] = None
+        in_hunk = False
         try:
             for line in diff.splitlines():
                 if line.startswith("Binary files ") or line == "GIT binary patch":
@@ -48,8 +49,11 @@ class SecretScanner:
                     )
                 if line.startswith("diff --git "):
                     current_file, new_line = None, None
+                    in_hunk = False
                     continue
-                if line.startswith("+++ "):
+                # File headers only occur before a hunk. Inside a hunk, an
+                # added source line may itself begin with the text '+++'.
+                if not in_hunk and line.startswith("+++ "):
                     path = line[4:].strip()
                     current_file = path[2:] if path.startswith("b/") else path
                     if current_file == "/dev/null":
@@ -60,6 +64,7 @@ class SecretScanner:
                     if not match:
                         raise SecretScanError("Secret scanning could not parse the staged diff.")
                     new_line = int(match.group(1))
+                    in_hunk = True
                     continue
                 if new_line is None or current_file is None:
                     continue
