@@ -25,7 +25,7 @@ class SecretScanner:
         ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{30,}\b")),
     )
     _ASSIGNMENT_RE = re.compile(
-        r"""(?ix)\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|private[_-]?key)\b\s*[:=]\s*(?:"([^"]{8,})"|\'([^\']{8,})\'|([^\s,;#]{8,}))"""
+        r"""(?ix)\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|private[_-]?key)\b\s*[:=]\s*(?:"([^"]{8,})"|'([^']{8,})'|([^\s,;#]{8,}))"""
     )
     _PLACEHOLDERS = {
         "changeme", "change-me", "your-secret", "your_api_key",
