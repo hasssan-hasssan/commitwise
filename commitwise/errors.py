@@ -1,52 +1,109 @@
-"""Centralized error definitions for CommitWise."""
+"""
+Centralized error definitions for CommitWise.
+
+All domain-level errors should live here.
+CLI layer is responsible for translating these errors
+into user-friendly message
+"""
 
 
 class CommitWiseError(Exception):
-    """Base exception for all domain-level errors."""
+    """Base exception for all CommitWise erros."""
+
+    pass
 
 
 class NoStagedChangesError(CommitWiseError):
-    """No changes are staged for commit."""
+    """Raised when no changes are staged for commit."""
+
+    pass
 
 
 class InvalidUsageError(CommitWiseError):
-    """CLI arguments or usage are invalid."""
+    """Raised when CLI arguments or usage is invalid"""
+
+    pass
 
 
 class UserAbortError(CommitWiseError):
-    """The user cancelled an operation."""
+    """Raised when user aborts an action (e.g. commit confirmation)"""
+
+    pass
 
 
 class AIError(CommitWiseError):
-    """Base exception for AI-related errors."""
+    """Base exception for all AI-related error"""
+
+    pass
 
 
 class AIProviderNotConfigured(AIError):
-    """The selected provider is not configured."""
+    """
+    No AI provider is configured.
+
+    Example:
+    - No OPENAI_API_KEY
+    - Ollama not installed
+    """
+
+    pass
 
 
 class AIProviderUnavailable(AIError):
-    """The provider cannot be reached or is unavailable."""
+    """
+    Provider exists but not reachable.
+
+    Example:
+    - Ollama installed but service not running
+    - OpenAI endpoint unreachable
+    """
+
+    pass
 
 
 class AIProviderTimeout(AIError):
-    """The provider did not respond in time."""
+    """
+    Provider did not respond in time.
+
+    Common causes:
+    - Large diff
+    - Slow local inference
+    - Network latency
+    """
+
+    pass
 
 
 class AIProviderConnectionError(AIError):
-    """The provider connection failed."""
+    """
+    Connection failed during request.
+
+    Example:
+    - Connection reset
+    - DNS failure
+    """
+
+    pass
 
 
 class AIProviderResponseInvalid(AIError):
-    """The provider returned an invalid response."""
+    """
+    AI responded but output is invalid or empty.
+    """
+
+    pass
 
 
 class AIProviderAuthError(AIError):
-    """The provider rejected credentials."""
+    """Invalid or missing AIProvider API key"""
+
+    pass
 
 
 class AIProviderRateLimitError(AIError):
-    """The provider rate limit was reached."""
+    """AIProvider rate limit exceeded"""
+
+    pass
 
 
 class GitError(CommitWiseError):
@@ -54,34 +111,44 @@ class GitError(CommitWiseError):
 
 
 class NotGitRepositoryError(GitError):
-    """Current directory is not inside a Git repository."""
+    """Raised when the current directory is not inside a Git repository."""
 
 
 class GitCommandError(GitError):
-    """An allowed read-only Git command failed."""
+    """Raised when an allowed read-only Git command fails."""
 
 
 class EmptyStagedDiffError(GitError):
-    """The index contains no diff to analyze."""
+    """Raised when the index contains no diff to analyze."""
 
 
 class DiffTooLargeError(CommitWiseError):
-    """The staged diff exceeds the configured byte limit."""
+    """Raised when the staged diff exceeds the configured byte limit."""
 
     def __init__(self, actual_size: int, maximum_size: int) -> None:
         self.actual_size = actual_size
         self.maximum_size = maximum_size
-        super().__init__("Staged diff is {} bytes; the configured limit is {} bytes.".format(actual_size, maximum_size))
+        super().__init__(
+            "Staged diff is {} bytes; the configured limit is {} bytes.".format(
+                actual_size, maximum_size
+            )
+        )
 
 
 class SecretScanError(CommitWiseError):
-    """Staged-diff secret scanning could not complete safely."""
+    """Raised when staged-diff secret scanning cannot complete safely."""
 
 
 class SecretsDetectedError(CommitWiseError):
-    """Likely credentials were found in added staged lines."""
+    """Raised when likely credentials are found in added staged lines."""
 
     def __init__(self, findings) -> None:
         self.findings = tuple(findings)
-        details = "\n".join("  - {}:{} ({})".format(item.file_path, item.line_number, item.category) for item in self.findings)
-        super().__init__("Potential secret(s) detected in staged changes. Nothing was sent to the AI provider:\n{}".format(details))
+        details = "\n".join(
+            "  - {}:{} ({})".format(item.file_path, item.line_number, item.category)
+            for item in self.findings
+        )
+        super().__init__(
+            "Potential secret(s) detected in staged changes. "
+            "Nothing was sent to the AI provider:\n{}".format(details)
+        )
