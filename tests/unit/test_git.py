@@ -67,3 +67,25 @@ def test_diff_limit_is_enforced(tmp_path):
 
     with pytest.raises(DiffTooLargeError):
         analyzer.analyze()
+
+
+
+def test_staged_diff_disables_textconv(monkeypatch):
+    commands = []
+
+    def fake_run_read_only(self, *args):
+        commands.append(args)
+        if args == ("rev-parse", "--show-toplevel"):
+            return "/repo\n"
+        if args == ("diff", "--cached", "--name-only", "-z"):
+            return "sample.txt\0"
+        return "diff --git a/sample.txt b/sample.txt\n"
+
+    monkeypatch.setattr(GitClient, "_run_read_only", fake_run_read_only)
+
+    GitClient().get_staged_changes()
+
+    assert (
+        "diff", "--cached", "--no-ext-diff", "--no-textconv",
+        "--no-color", "--unified=3"
+    ) in commands

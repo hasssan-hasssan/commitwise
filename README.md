@@ -26,6 +26,7 @@ Writing a good commit message takes attention away from the code you're working 
 - **Your choice of AI:** use Ollama locally or OpenRouter online.
 - **Conventional Commits:** suggestions follow the Conventional Commits header format.
 - **Safe by design:** Git access is read-only; you decide what gets committed.
+- **Local secret detection:** scans newly added staged-diff lines for likely credentials before any AI provider is created or contacted.
 - **Global settings:** configure providers once and reuse the settings across repositories.
 - **Focused changes:** a configurable diff-size limit helps keep commits manageable.
 
@@ -145,6 +146,10 @@ CommitWise is intentionally limited to suggesting messages:
 - The local and online flags are mutually exclusive. There is no automatic provider fallback.
 - It requests exactly three single-line Conventional Commit suggestions and rejects structurally invalid output.
 - It does not truncate or automatically split large diffs.
+- Before contacting an AI provider, it scans added staged-diff lines for likely API keys, tokens, private keys, and credential assignments. If a likely secret is found, generation is blocked; the report includes the file, line, and category but never the matched value.
+- Binary staged diffs are blocked because their contents cannot be inspected safely by this scanner.
+
+Secret detection is heuristic: it reduces the risk of accidentally sending common credentials, but it cannot guarantee detection of every secret. Review staged changes before generating suggestions.
 
 Always review the generated message before using it. AI suggestions can be imperfect, especially when the change itself is ambiguous.
 
