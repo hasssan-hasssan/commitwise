@@ -99,10 +99,6 @@ def _run_generation(mode: str, manager: ConfigManager) -> int:
             len(analysis.files), analysis.size_bytes
         )
     )
-    if mode == "local":
-        print("Generating with Ollama; response is received incrementally.")
-    else:
-        print("Generating with OpenRouter.")
 
     try:
         findings = SecretScanner().scan(analysis.diff)
@@ -114,6 +110,11 @@ def _run_generation(mode: str, manager: ConfigManager) -> int:
         ) from exc
     if findings:
         raise SecretsDetectedError(findings)
+
+    if mode == "local":
+        print("Generating with Ollama; response is received incrementally.")
+    else:
+        print("Generating with OpenRouter.")
 
     provider = create_provider(mode, config)
     suggestions = CommitMessageGenerator(provider).generate(analysis.diff)
