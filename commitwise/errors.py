@@ -133,3 +133,22 @@ class DiffTooLargeError(CommitWiseError):
                 actual_size, maximum_size
             )
         )
+
+
+class SecretScanError(CommitWiseError):
+    """Raised when staged-diff secret scanning cannot complete safely."""
+
+
+class SecretsDetectedError(CommitWiseError):
+    """Raised when likely credentials are found in added staged lines."""
+
+    def __init__(self, findings) -> None:
+        self.findings = tuple(findings)
+        details = "\\n".join(
+            "  - {}:{} ({})".format(item.file_path, item.line_number, item.category)
+            for item in self.findings
+        )
+        super().__init__(
+            "Potential secret(s) detected in staged changes. "
+            "Nothing was sent to the AI provider:\\n{}".format(details)
+        )

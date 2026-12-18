@@ -12,10 +12,13 @@ from commitwise.config.manager import ConfigError, ConfigManager
 from commitwise.core.diff import DiffAnalyzer
 from commitwise.core.generator import CommitMessageGenerator, TRANSIENT_ERRORS
 from commitwise.core.git import GitClient
+from commitwise.core.secret_detection import SecretScanner
 from commitwise.errors import (
     CommitWiseError,
     DiffTooLargeError,
     NoStagedChangesError,
+    SecretScanError,
+    SecretsDetectedError,
 )
 from commitwise.providers.factory import create_provider
 
@@ -100,6 +103,17 @@ def _run_generation(mode: str, manager: ConfigManager) -> int:
         print("Generating with Ollama; response is received incrementally.")
     else:
         print("Generating with OpenRouter.")
+
+    try:
+        findings = SecretScanner().scan(analysis.diff)
+    except SecretScanError:
+        raise
+    except Exception as exc:
+        raise SecretScanError(
+            "Secret scanning failed; generation was blocked for safety."
+        ) from exc
+    if findings:
+        raise SecretsDetectedError(findings)
 
     provider = create_provider(mode, config)
     suggestions = CommitMessageGenerator(provider).generate(analysis.diff)

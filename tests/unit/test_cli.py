@@ -81,3 +81,42 @@ def test_cli_has_no_automatic_commit_command():
     assert "git commit" in source  # displayed as user guidance only
     assert "subprocess" not in source
     assert "git_commit_with_message" not in source
+
+
+def test_secret_detection_blocks_provider_before_creation(monkeypatch):
+    class Manager:
+        def load(self): return {"general": {"max_diff_size": 50000}}
+    class Analysis:
+        files, size_bytes, diff = ("settings.py",), 20, "diff"
+    class Analyzer:
+        def __init__(self, *args, **kwargs): pass
+        def analyze(self): return Analysis()
+    class Finding:
+        file_path, line_number, category = "settings.py", 4, "Credential assignment"
+    calls = []
+    monkeypatch.setattr(cli, "DiffAnalyzer", Analyzer)
+    monkeypatch.setattr(cli.SecretScanner, "scan", lambda self, diff: (Finding(),))
+    monkeypatch.setattr(cli, "create_provider", lambda *args: calls.append(args))
+    import pytest
+    with pytest.raises(cli.SecretsDetectedError):
+        cli._run_generation("local", Manager())
+    assert calls == []
+
+
+def test_scanner_failure_blocks_provider(monkeypatch):
+    class Manager:
+        def load(self): return {"general": {"max_diff_size": 50000}}
+    class Analysis:
+        files, size_bytes, diff = ("settings.py",), 20, "diff"
+    class Analyzer:
+        def __init__(self, *args, **kwargs): pass
+        def analyze(self): return Analysis()
+    calls = []
+    def fail(self, diff): raise RuntimeError("internal scanner failure")
+    monkeypatch.setattr(cli, "DiffAnalyzer", Analyzer)
+    monkeypatch.setattr(cli.SecretScanner, "scan", fail)
+    monkeypatch.setattr(cli, "create_provider", lambda *args: calls.append(args))
+    import pytest
+    with pytest.raises(cli.SecretScanError):
+        cli._run_generation("local", Manager())
+    assert calls == []
