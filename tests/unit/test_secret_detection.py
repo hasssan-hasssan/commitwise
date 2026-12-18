@@ -63,3 +63,17 @@ def test_malformed_hunk_fails_closed():
     diff = "diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ malformed @@\n"
     with pytest.raises(SecretScanError):
         SecretScanner().scan(diff)
+
+
+@pytest.mark.parametrize("binary_marker", [
+    "Binary files a/archive.bin and b/archive.bin differ",
+    "GIT binary patch",
+])
+def test_binary_diff_fails_closed(binary_marker):
+    diff = (
+        "diff --git a/archive.bin b/archive.bin\\n"
+        "--- a/archive.bin\\n+++ b/archive.bin\\n"
+        + binary_marker + "\\n"
+    )
+    with pytest.raises(SecretScanError, match="Binary staged changes"):
+        SecretScanner().scan(diff)
