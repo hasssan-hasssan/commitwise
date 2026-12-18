@@ -144,11 +144,11 @@ class SecretsDetectedError(CommitWiseError):
 
     def __init__(self, findings) -> None:
         self.findings = tuple(findings)
-        details = "\\n".join(
+        details = "\n".join(
             "  - {}:{} ({})".format(item.file_path, item.line_number, item.category)
             for item in self.findings
         )
         super().__init__(
             "Potential secret(s) detected in staged changes. "
-            "Nothing was sent to the AI provider:\\n{}".format(details)
+            "Nothing was sent to the AI provider:\n{}".format(details)
         )
