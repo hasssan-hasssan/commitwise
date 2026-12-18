@@ -91,13 +91,13 @@ Read-only Git inspection
 Staged diff + file summary and line statistics
     |
     v
+Diff size check ---- over limit ---> stop; ask user to split changes
+    |
+    v
 User reviews preview and confirms (default: cancel)
     |
     v
 Secret scan
-    |
-    v
-Diff size check ---- over limit ---> stop; ask user to split changes
     |
     v
 Explicit provider (Ollama or OpenRouter)
