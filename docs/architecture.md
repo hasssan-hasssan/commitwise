@@ -25,7 +25,6 @@ CommitWise must never run commands that modify the working tree, index, refs, or
 - `commitwise config path`: display the global configuration path.
 - `commitwise config set KEY VALUE`: update one allowlisted setting.
 - `commitwise doctor`: run read-only environment and provider diagnostics.
-- `commitwise doctor`: run read-only environment and provider diagnostics.
 
 ## Package layout
 
