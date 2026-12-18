@@ -5,6 +5,7 @@ on:
     branches:
       - "refactor/mvp-architecture"
       - "feature/secret-detection"
+      - "feature/diff-preview-diagnostics"
   pull_request:
     branches:
       - "master"
