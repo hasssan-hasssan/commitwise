@@ -59,7 +59,7 @@ class SecretScanner:
                     continue
                 if new_line is None or current_file is None:
                     continue
-                if line.startswith("+") and not line.startswith("+++"):
+                if line.startswith("+"):
                     findings.extend(
                         SecretFinding(current_file, new_line, category)
                         for category in self._categories(line[1:])
