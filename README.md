@@ -28,7 +28,9 @@ Writing a good commit message takes attention away from the code you're working 
 - **Safe by design:** Git access is read-only; you decide what gets committed.
 - **Local secret detection:** scans newly added staged-diff lines for likely credentials before any AI provider is created or contacted.
 - **Global settings:** configure providers once and reuse the settings across repositories.
-- **Staged-change preview:** review changed files, insertions, deletions, and diff size before any AI request.\n- **Environment diagnostics:** run `commitwise doctor` to check Python, Git, repository, configuration, and provider readiness.\n- **Focused changes:** a configurable diff-size limit helps keep commits manageable.
+- **Staged-change preview:** review changed files, insertions, deletions, and diff size before any AI request.
+- **Environment diagnostics:** run `commitwise doctor` to check Python, Git, repository, configuration, and provider readiness.
+- **Focused changes:** a configurable diff-size limit helps keep commits manageable.
 
 ## Quick start
 

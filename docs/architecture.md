@@ -24,7 +24,8 @@ CommitWise must never run commands that modify the working tree, index, refs, or
 - `commitwise config show`: display global configuration with secrets masked.
 - `commitwise config path`: display the global configuration path.
 - `commitwise config set KEY VALUE`: update one allowlisted setting.
-- `commitwise doctor`: run read-only environment and provider diagnostics.\n- `commitwise doctor`: run read-only environment and provider diagnostics.
+- `commitwise doctor`: run read-only environment and provider diagnostics.
+- `commitwise doctor`: run read-only environment and provider diagnostics.
 
 ## Package layout
 
@@ -65,7 +66,8 @@ tests/
 - **cli.py**: parse arguments, dispatch explicit provider/config commands, render results, and copy the selected suggestion.
 - **config/**: resolve per-user paths, load/save TOML, apply defaults, and validate settings.
 - **core/git.py**: execute an allowlisted set of read-only Git commands.
-- **core/diff.py**: collect staged files and diff, calculate insertions/deletions and binary status, and enforce the configured byte limit.\n- **core/diagnostics.py**: run bounded, read-only checks for Python, Git, repository, config, Ollama, and OpenRouter.
+- **core/diff.py**: collect staged files and diff, calculate insertions/deletions and binary status, and enforce the configured byte limit.
+- **core/diagnostics.py**: run bounded, read-only checks for Python, Git, repository, config, Ollama, and OpenRouter.
 - **core/generator.py**: orchestrate a selected provider and retry eligible transient failures.
 - **core/validation.py**: validate exactly three distinct single-line Conventional Commit headers.
 - **providers/base.py**: shared provider interface, HTTP status mapping, and JSON response parsing.
