@@ -24,6 +24,7 @@ CommitWise must never run commands that modify the working tree, index, refs, or
 - `commitwise config show`: display global configuration with secrets masked.
 - `commitwise config path`: display the global configuration path.
 - `commitwise config set KEY VALUE`: update one allowlisted setting.
+- `commitwise doctor`: run read-only environment and provider diagnostics.
 
 ## Package layout
 
@@ -39,6 +40,7 @@ commitwise/
 │   └── schema.py
 ├── core/
 │   ├── __init__.py
+│   ├── diagnostics.py
 │   ├── git.py
 │   ├── diff.py
 │   ├── generator.py
@@ -63,7 +65,8 @@ tests/
 - **cli.py**: parse arguments, dispatch explicit provider/config commands, render results, and copy the selected suggestion.
 - **config/**: resolve per-user paths, load/save TOML, apply defaults, and validate settings.
 - **core/git.py**: execute an allowlisted set of read-only Git commands.
-- **core/diff.py**: collect staged files and diff; enforce the configured byte limit before any provider request.
+- **core/diff.py**: collect staged files and diff, calculate insertions/deletions and binary status, and enforce the configured byte limit.
+- **core/diagnostics.py**: run bounded, read-only checks for Python, Git, repository, config, Ollama, and OpenRouter.
 - **core/generator.py**: orchestrate a selected provider and retry eligible transient failures.
 - **core/validation.py**: validate exactly three distinct single-line Conventional Commit headers.
 - **providers/base.py**: shared provider interface, HTTP status mapping, and JSON response parsing.
@@ -85,10 +88,16 @@ Load global configuration
 Read-only Git inspection
     |
     v
-Staged diff + file summary
+Staged diff + file summary and line statistics
     |
     v
 Diff size check ---- over limit ---> stop; ask user to split changes
+    |
+    v
+User reviews preview and confirms (default: cancel)
+    |
+    v
+Secret scan
     |
     v
 Explicit provider (Ollama or OpenRouter)
@@ -174,6 +183,14 @@ Changes above the hard limit are rejected before contacting the AI provider. The
 - Python: 3.15 or newer.
 - Runtime dependencies: `requests`, `platformdirs`, `tomlkit`, and `pyperclip`.
 - CLI parsing uses standard-library `argparse`.
+
+## Diagnostics
+
+The `doctor` command is read-only. It does not create a missing config file, modify settings, download models, or generate AI content. It reports PASS/WARN/FAIL for the Python version, Git executable, repository context, global config validity, local Ollama endpoint/model, and OpenRouter endpoint/credentials. Provider checks have short bounded timeouts. Missing optional provider configuration or an unreachable service is a warning; missing required runtime prerequisites or rejected configured OpenRouter credentials is a failure. The command exits non-zero when at least one check fails.
+
+## Diff preview
+
+Before scanning or sending a diff to a provider, the CLI displays staged file paths, file count, insertion/deletion totals, byte size, and binary-content status. The user must explicitly answer `y` to continue; Enter, `n`, EOF, and Ctrl+C cancel safely. No patch contents or secret values are printed in the preview. The configured hard size limit remains enforced, and no truncation or automatic splitting occurs.
 
 ## Explicitly deferred
 

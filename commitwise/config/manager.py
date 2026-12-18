@@ -8,12 +8,8 @@ from typing import Any, Dict, Optional
 
 import tomlkit
 
-from commitwise.config.paths import get_config_dir, get_config_path
-from commitwise.config.schema import (
-    ALLOWED_SETTINGS,
-    default_config,
-    validate_config,
-)
+from commitwise.config.paths import get_config_path
+from commitwise.config.schema import ALLOWED_SETTINGS, default_config, validate_config
 
 
 class ConfigError(Exception):
@@ -23,23 +19,17 @@ class ConfigError(Exception):
 class ConfigManager:
     """Manage the single per-user CommitWise TOML configuration."""
 
-    def __init__(
-        self,
-        config_path: Optional[Path] = None,
-        config_dir: Optional[Path] = None,
-    ) -> None:
+    def __init__(self, config_path: Optional[Path] = None, config_dir: Optional[Path] = None) -> None:
         self.config_path = Path(config_path) if config_path else get_config_path()
-        self.config_dir = (
-            Path(config_dir) if config_dir else self.config_path.parent
-        )
+        self.config_dir = Path(config_dir) if config_dir else self.config_path.parent
 
-    def load(self) -> Dict[str, Any]:
-        """Load the configuration, creating a default file on first use."""
+    def load(self, create: bool = True) -> Dict[str, Any]:
+        """Load config; create defaults only when create=True (the normal CLI path)."""
         if not self.config_path.exists():
             config = default_config()
-            self.save(config)
+            if create:
+                self.save(config)
             return config
-
         try:
             with self.config_path.open("r", encoding="utf-8") as config_file:
                 parsed = tomlkit.parse(config_file.read())
@@ -47,11 +37,7 @@ class ConfigManager:
             validate_config(config)
             return config
         except (OSError, ValueError, tomlkit.exceptions.ParseError) as exc:
-            raise ConfigError(
-                "Unable to load configuration at {}: {}".format(
-                    self.config_path, exc
-                )
-            ) from exc
+            raise ConfigError("Unable to load configuration at {}: {}".format(self.config_path, exc)) from exc
 
     def save(self, config: Dict[str, Any]) -> None:
         """Validate and atomically save a complete configuration."""
@@ -63,13 +49,8 @@ class ConfigManager:
                 for key, value in values.items():
                     section.add(key, value)
                 document.add(section_name, section)
-
             self.config_dir.mkdir(parents=True, exist_ok=True)
-            file_descriptor, temporary_name = tempfile.mkstemp(
-                prefix=".commitwise-",
-                suffix=".toml.tmp",
-                dir=str(self.config_dir),
-            )
+            file_descriptor, temporary_name = tempfile.mkstemp(prefix=".commitwise-", suffix=".toml.tmp", dir=str(self.config_dir))
             try:
                 with os.fdopen(file_descriptor, "w", encoding="utf-8", newline="\n") as temp_file:
                     temp_file.write(tomlkit.dumps(document))
@@ -86,7 +67,6 @@ class ConfigManager:
         """Update one allowlisted dotted setting and persist the result."""
         if key not in ALLOWED_SETTINGS:
             raise ConfigError("Unknown configuration setting: {}".format(key))
-
         expected_type = ALLOWED_SETTINGS[key]
         if expected_type is int:
             try:
@@ -97,7 +77,6 @@ class ConfigManager:
                 raise ConfigError("{} must be an integer.".format(key)) from exc
         else:
             converted_value = str(value)
-
         config = self.load()
         section, name = key.split(".", 1)
         config[section][name] = converted_value
@@ -111,21 +90,16 @@ class ConfigManager:
     def get_masked_config(self) -> Dict[str, Any]:
         """Return configuration safe for display; never reveal the API key."""
         config = deepcopy(self.load())
-        api_key = config["online"].get("api_key", "")
-        if api_key:
+        if config["online"].get("api_key"):
             config["online"]["api_key"] = "********"
         return config
 
     @staticmethod
     def _to_plain_dict(parsed: Any) -> Dict[str, Any]:
-        """Convert TOMLKit tables into ordinary Python dictionaries."""
         result: Dict[str, Any] = {}
         for section_name, values in parsed.items():
             if not hasattr(values, "items"):
                 result[section_name] = values
                 continue
-            result[section_name] = {
-                key: value.unwrap() if hasattr(value, "unwrap") else value
-                for key, value in values.items()
-            }
+            result[section_name] = {key: value.unwrap() if hasattr(value, "unwrap") else value for key, value in values.items()}
         return result

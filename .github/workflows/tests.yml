@@ -5,6 +5,7 @@ on:
     branches:
       - "refactor/mvp-architecture"
       - "feature/secret-detection"
+      - "feature/diff-preview-diagnostics"
   pull_request:
     branches:
       - "master"
@@ -60,4 +61,5 @@ jobs:
       - name: Smoke-test installed CLI
         run: |
           commitwise --help
+          commitwise doctor --help
           python -m commitwise --help
