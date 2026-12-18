@@ -51,6 +51,15 @@ def test_ignores_placeholders_and_normal_text(line):
     assert SecretScanner().scan(diff_for(line)) == ()
 
 
+def test_detects_secret_in_added_line_that_looks_like_file_header():
+    # The diff line becomes "+++ PASSWORD = ..." and must not be parsed as a
+    # file header once the scanner is inside a hunk.
+    findings = SecretScanner().scan(
+        diff_for('++ PASSWORD = "secret-value-123"')
+    )
+    assert findings[0].category == "Credential assignment"
+
+
 def test_removed_secret_is_not_reported():
     diff = (
         "diff --git a/a b/a\n--- a/a\n+++ b/a\n"
