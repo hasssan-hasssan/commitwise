@@ -28,7 +28,7 @@ Writing a good commit message takes attention away from the code you're working 
 - **Safe by design:** Git access is read-only; you decide what gets committed.
 - **Local secret detection:** scans newly added staged-diff lines for likely credentials before any AI provider is created or contacted.
 - **Global settings:** configure providers once and reuse the settings across repositories.
-- **Focused changes:** a configurable diff-size limit helps keep commits manageable.
+- **Staged-change preview:** review changed files, insertions, deletions, and diff size before any AI request.\n- **Environment diagnostics:** run `commitwise doctor` to check Python, Git, repository, configuration, and provider readiness.\n- **Focused changes:** a configurable diff-size limit helps keep commits manageable.
 
 ## Quick start
 
@@ -66,7 +66,19 @@ or:
 commitwise --ai-online
 ```
 
-CommitWise displays three suggestions and asks you to select one. The selected message is copied to your clipboard when a clipboard backend is available. Review it, then run the Git commit command yourself.
+Before contacting an AI provider, CommitWise displays a staged-change preview with the file list, insertion/deletion counts, and diff size. Confirm with `y` to continue; the default is to cancel. The selected message is copied to your clipboard when a clipboard backend is available. Review it, then run the Git commit command yourself.
+
+### Preview and diagnostics
+
+Every generation starts with a summary of the staged snapshot. Unstaged changes are excluded. If you decline the preview, no secret scan or AI request is started. Binary changes are identified in the preview and then blocked by the safety scanner. The configured diff-size limit remains a hard stop; CommitWise never truncates or splits a diff.
+
+Run the read-only environment checker at any time:
+
+```bash
+commitwise doctor
+```
+
+The doctor reports **PASS**, **WARN**, and **FAIL** for Python, Git, repository detection, global configuration, Ollama connectivity/model availability, and OpenRouter configuration/credentials. It does not create or modify the global configuration. Provider connectivity checks use short timeouts; an unavailable optional provider is reported as a warning, while invalid OpenRouter credentials are a failure.
 
 ## Choose a provider
 
@@ -164,7 +176,7 @@ python -m pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-The CI workflow runs the unit tests on Windows and Linux with Python 3.15 and builds the package to smoke-test the installed CLI.
+The CI workflow runs the unit tests on Windows and Linux with Python 3.15 and builds the package to smoke-test the installed CLI, including the doctor command.
 
 ## Project links
 
