@@ -275,29 +275,6 @@ commitwise completion zsh >> ~/.zshrc
 commitwise completion powershell | Out-String | Add-Content $PROFILE
 ```
 
-## Commit message history
-
-Every successful generation is recorded locally with its timestamp, provider, model, three suggestions, and selected suggestion. Staged diffs and source contents are never stored.
-
-Show the newest records in a readable timeline:
-
-```bash
-commitwise history show
-```
-
-Export records as JSON or limit the number shown:
-
-```bash
-commitwise history show --json
-commitwise history show --limit 10
-```
-
-Clear the local history:
-
-```bash
-commitwise history clear
-```
-
 ## Safety and behavior
 
 CommitWise is intentionally limited to suggesting messages:

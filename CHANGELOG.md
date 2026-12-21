@@ -6,7 +6,7 @@ The project follows [Semantic Versioning](https://semver.org/). While the major
 version is zero, the public interface may change; minor versions introduce
 functionality and patch versions contain backward-compatible fixes.
 
-## [Unreleased]
+## [0.4.1] - 2026-12-22
 
 ### Added
 - Cross-platform semantic terminal colors for headings, success messages, warnings, prompts, and errors.
