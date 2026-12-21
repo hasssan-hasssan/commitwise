@@ -31,6 +31,9 @@ Writing a good commit message takes attention away from the code you're working 
 - **Staged-change preview:** review changed files, insertions, deletions, and diff size before any AI request.
 - **Environment diagnostics:** run `commitwise doctor` to check Python, Git, repository, configuration, and provider readiness.
 - **Focused changes:** a configurable diff-size limit helps keep commits manageable.
+- **Flexible prompt styles:** choose a built-in or custom style-only profile without weakening CommitWise's output and safety rules.
+- **Local history:** review previous suggestions in a readable timeline or export them as JSON; staged diffs are never stored.
+- **Shell completion:** command and subcommand completion for Bash, Zsh, and PowerShell.
 
 ## Quick start
 
@@ -140,6 +143,13 @@ Show the configuration file location:
 commitwise config path
 ```
 
+Validate the current configuration or reset it to defaults:
+
+```bash
+commitwise config validate
+commitwise config reset
+```
+
 Change a setting:
 
 ```bash
@@ -148,6 +158,120 @@ commitwise config set general.max_diff_size 50000
 ```
 
 The default staged-diff limit is **50,000 bytes**. If the staged diff exceeds the configured limit, CommitWise stops before contacting the AI provider and asks you to split the work into smaller commits.
+
+## Commit message history
+
+Every generation is recorded locally with its timestamp, provider, model, three suggestions, and selected suggestion. Staged diffs are never stored.
+
+Show history in the default compact timeline view:
+
+```bash
+commitwise history show
+```
+
+Export the same records as machine-readable JSON:
+
+```bash
+commitwise history show --json
+```
+
+Limit the number of displayed/exported records with `--limit`:
+
+```bash
+commitwise history show --limit 10
+```
+
+Clear the local history:
+
+```bash
+commitwise history clear
+```
+
+## Prompt profiles
+
+CommitWise includes three built-in prompt profiles:
+
+- `balanced` — clear descriptions with a concise scope when useful.
+- `concise` — the shortest accurate subject.
+- `descriptive` — a slightly more descriptive subject when supported by the diff.
+
+List profiles and see which one is active:
+
+```bash
+commitwise profile list
+commitwise profile show
+```
+
+Select a built-in profile:
+
+```bash
+commitwise profile use concise
+```
+
+Create and select a custom style-only profile:
+
+```bash
+commitwise profile create my-style "Prefer concise, direct wording."
+commitwise profile use my-style
+```
+
+Delete a custom profile:
+
+```bash
+commitwise profile delete my-style
+```
+
+Custom profiles can influence wording style only. They cannot override security instructions, the required output format, the three-suggestion contract, or application-side validation.
+
+## Shell completion
+
+CommitWise can print completion scripts for Bash, Zsh, and PowerShell:
+
+```bash
+commitwise completion bash
+commitwise completion zsh
+commitwise completion powershell
+```
+
+Append the generated script to the corresponding shell startup file, then restart the shell:
+
+**Bash**
+```bash
+commitwise completion bash >> ~/.bashrc
+```
+
+**Zsh**
+```zsh
+commitwise completion zsh >> ~/.zshrc
+```
+
+**PowerShell**
+```powershell
+commitwise completion powershell | Out-String | Add-Content $PROFILE
+```
+
+## Commit message history
+
+Every successful generation is recorded locally with its timestamp, provider, model, three suggestions, and selected suggestion. Staged diffs and source contents are never stored.
+
+Show the newest records in a readable timeline:
+
+```bash
+commitwise history show
+```
+
+Export records as JSON or limit the number shown:
+
+```bash
+commitwise history show --json
+commitwise history show --limit 10
+```
+
+Clear the local history:
+
+```bash
+commitwise history clear
+```
 
 ## Safety and behavior
 

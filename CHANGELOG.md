@@ -8,6 +8,24 @@ functionality and patch versions contain backward-compatible fixes.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-21
+
+### Added
+- Expanded global configuration management with allowlisted setting validation, configuration validation, reset-to-defaults, atomic writes, and masked credentials.
+- Shell completion scripts for Bash, Zsh, and PowerShell, exposed through `commitwise completion SHELL`.
+- Built-in prompt profiles (`balanced`, `concise`, and `descriptive`) and custom style-only profiles with commands to list, show, create, select, and delete profiles.
+- Local commit-message history recording the timestamp, provider, model, three suggestions, and selected suggestion without storing staged diffs.
+- Human-readable timeline output for `commitwise history show`, JSON export through `--json`, configurable output limits, and a command to clear history.
+
+### Changed
+- Improved the history display with a compact newest-first timeline, local timestamps, selected-suggestion markers, and clear record separators.
+- Updated the CLI help and documentation for the new configuration, completion, prompt-profile, and history workflows.
+
+### Security
+- Custom prompt profiles are restricted to style guidance and cannot override the system prompt's security boundaries, required output format, or application-side validation.
+- Configuration and profile files are written atomically; sensitive configuration values remain masked in displayed output.
+- History is stored locally and excludes staged diffs and source contents.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

@@ -6,6 +6,7 @@ on:
       - "refactor/mvp-architecture"
       - "feature/secret-detection"
       - "feature/diff-preview-diagnostics"
+      - "feature/v0.4.0-developer-experience"
   pull_request:
     branches:
       - "master"
