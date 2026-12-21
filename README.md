@@ -149,6 +149,34 @@ commitwise config set general.max_diff_size 50000
 
 The default staged-diff limit is **50,000 bytes**. If the staged diff exceeds the configured limit, CommitWise stops before contacting the AI provider and asks you to split the work into smaller commits.
 
+## Commit message history
+
+Every generation is recorded locally with its timestamp, provider, model, three suggestions, and selected suggestion. Staged diffs are never stored.
+
+Show history in the default compact timeline view:
+
+```bash
+commitwise history show
+```
+
+Export the same records as machine-readable JSON:
+
+```bash
+commitwise history show --json
+```
+
+Limit the number of displayed/exported records with `--limit`:
+
+```bash
+commitwise history show --limit 10
+```
+
+Clear the local history:
+
+```bash
+commitwise history clear
+```
+
 ## Safety and behavior
 
 CommitWise is intentionally limited to suggesting messages:
