@@ -1,5 +1,3 @@
-import os
-
 from commitwise import terminal
 
 
@@ -55,3 +53,31 @@ def test_history_timeline_colorization_is_tty_aware(monkeypatch):
     assert "\x1b[" in rendered
     monkeypatch.setattr(terminal.sys, "stdout", Pipe())
     assert terminal.paint_history("CommitWise History") == "CommitWise History"
+
+
+def test_no_staged_files_message_uses_real_newlines(capsys):
+    from commitwise.cli import _show_no_staged_files
+
+    _show_no_staged_files("local")
+    output = capsys.readouterr().err
+    assert "No staged files found!\\n\\nNo files" in output
+    assert "\\\\n" not in output
+
+
+def test_diff_preview_prompt_uses_real_newlines(monkeypatch, capsys):
+    from commitwise.cli import _show_diff_preview
+
+    class Analysis:
+        files = ("src/app.py",)
+        additions = 2
+        deletions = 1
+        size_bytes = 12
+        binary = False
+
+    prompts = []
+    monkeypatch.setattr("builtins.input", lambda prompt: prompts.append(prompt) or "n")
+    assert _show_diff_preview(Analysis()) is False
+    output = capsys.readouterr().out
+    assert "Staged changes preview:\\n" in output
+    assert "\\\\n" not in output
+    assert prompts and prompts[0].startswith("\\nSend this staged diff")

@@ -137,14 +137,14 @@ def _run_history(args, store):
         else:
             print(paint_history(format_history_timeline(records)))
     else:
-        print("Use 'commitwise history --help' to see configuration commands.")
+        print("Use 'commitwise history --help' to see history commands.")
     return 0
 
 
 def _show_diff_preview(analysis) -> bool:
     print()
     print(paint("Staged changes preview:", "blue"))
-    print("  Files: {}".format(analysis.files and paint(len(analysis.files), "cyan") or "0"))
+    print("  Files: {}".format(paint(len(analysis.files), "cyan")))
     print("  Insertions: {}".format(paint("+{}".format(analysis.additions), "green")))
     print("  Deletions: {}".format(paint("-{}".format(analysis.deletions), "red")))
     print("  Diff size: {} bytes".format(analysis.size_bytes))
