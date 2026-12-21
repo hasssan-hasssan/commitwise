@@ -20,6 +20,9 @@ The runtime must never run commands that modify the working tree, index, refs, o
 
 ### Generation and diagnostics
 
+- `--no-color`: disable colored terminal output for any command; the standard `NO_COLOR` environment variable is also honored.
+- Colors are emitted only for interactive terminal output; redirected and piped output stays plain.
+- JSON history exports and shell-completion scripts remain free of ANSI escape codes.
 - `commitwise --ai-local`: use Ollama.
 - `commitwise --ai-online`: use OpenRouter.
 - The provider flags are mutually exclusive. There is no implicit provider fallback.
@@ -67,6 +70,7 @@ commitwise/
 ├── __init__.py
 ├── __main__.py
 ├── cli.py
+├── terminal.py
 ├── completion.py
 ├── config/
 │   ├── manager.py
@@ -198,7 +202,7 @@ Retry up to three total attempts for transient failures such as connection error
 
 - Supported platforms: Windows and Linux.
 - Python: 3.15 or newer.
-- Runtime dependencies: `requests`, `platformdirs`, `tomlkit`, and `pyperclip`.
+- Runtime dependencies: `requests`, `platformdirs`, `tomlkit`, `pyperclip`, and `colorama`.
 - CLI parsing uses standard-library `argparse`.
 
 ## Verification

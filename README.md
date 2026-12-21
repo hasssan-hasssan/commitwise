@@ -122,6 +122,31 @@ commitwise --ai-online
 
 The API key is stored in your per-user configuration file and masked when configuration is displayed. Treat that file as sensitive and do not share it.
 
+## Terminal colors
+
+CommitWise uses restrained semantic colors for interactive terminal output:
+blue for section headings, green for success, yellow for warnings/prompts, and red for errors. Colors are automatically disabled when output is redirected or piped.
+
+Disable colors explicitly with:
+
+```bash
+commitwise --no-color --ai-local
+```
+
+You can also set the standard `NO_COLOR` environment variable to disable colors for all CommitWise commands:
+
+**Bash / Zsh**
+```bash
+export NO_COLOR=1
+```
+
+**PowerShell**
+```powershell
+$env:NO_COLOR = "1"
+```
+
+Machine-readable JSON and shell-completion output are never decorated with terminal color codes.
+
 ## Configuration
 
 Settings are stored globally for your user account, so you do not need to configure every repository separately.
@@ -248,29 +273,6 @@ commitwise completion zsh >> ~/.zshrc
 **PowerShell**
 ```powershell
 commitwise completion powershell | Out-String | Add-Content $PROFILE
-```
-
-## Commit message history
-
-Every successful generation is recorded locally with its timestamp, provider, model, three suggestions, and selected suggestion. Staged diffs and source contents are never stored.
-
-Show the newest records in a readable timeline:
-
-```bash
-commitwise history show
-```
-
-Export records as JSON or limit the number shown:
-
-```bash
-commitwise history show --json
-commitwise history show --limit 10
-```
-
-Clear the local history:
-
-```bash
-commitwise history clear
 ```
 
 ## Safety and behavior

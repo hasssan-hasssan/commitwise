@@ -6,7 +6,15 @@ The project follows [Semantic Versioning](https://semver.org/). While the major
 version is zero, the public interface may change; minor versions introduce
 functionality and patch versions contain backward-compatible fixes.
 
-## [Unreleased]
+## [0.4.1] - 2026-12-22
+
+### Added
+- Cross-platform semantic terminal colors for headings, success messages, warnings, prompts, and errors.
+- `--no-color` and standard `NO_COLOR` support, with automatic color detection for interactive terminals only.
+
+### Fixed
+- Replaced literal escaped newline sequences in CLI messages with real line breaks.
+- Kept JSON history exports and shell-completion output free of ANSI color codes.
 
 ## [0.4.0] - 2026-12-21
 
