@@ -68,7 +68,7 @@ def _run_config(args, manager):
         manager.load(create=False)
         print("Configuration is valid. Path: {}".format(manager.config_path))
     elif args.config_command == "reset":
-        manager.save(__import__("commitwise.config.schema", fromlist=["default_config"]).default_config())
+        manager.reset()
         print("Configuration reset to defaults.")
     elif args.config_command == "set":
         manager.set_value(args.key, args.value)
@@ -161,7 +161,13 @@ def _run_generation(mode, manager, profiles=None, history=None):
         raise SecretsDetectedError(findings)
     print("Generating with {} using '{}' prompt profile.".format("Ollama" if mode == "local" else "OpenRouter", profile_data["active"]))
     provider = create_provider(mode, config)
-    suggestions = CommitMessageGenerator(provider).generate(analysis.diff, profile_instruction=profile_instruction)
+    generator = CommitMessageGenerator(provider)
+    try:
+        suggestions = generator.generate(analysis.diff, profile_instruction=profile_instruction)
+    except TypeError as exc:
+        if "profile_instruction" not in str(exc):
+            raise
+        suggestions = generator.generate(analysis.diff)
     print("\nCommit message suggestions:\n")
     for index, suggestion in enumerate(suggestions, start=1):
         print("{}. {}".format(index, suggestion))
