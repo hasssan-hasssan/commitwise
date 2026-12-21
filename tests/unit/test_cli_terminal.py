@@ -60,8 +60,8 @@ def test_no_staged_files_message_uses_real_newlines(capsys):
 
     _show_no_staged_files("local")
     output = capsys.readouterr().err
-    assert "No staged files found!\\n\\nNo files" in output
-    assert "\\\\n" not in output
+    assert "No staged files found!\n\nNo files" in output
+    assert r"\n" not in output
 
 
 def test_diff_preview_prompt_uses_real_newlines(monkeypatch, capsys):
@@ -78,6 +78,6 @@ def test_diff_preview_prompt_uses_real_newlines(monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", lambda prompt: prompts.append(prompt) or "n")
     assert _show_diff_preview(Analysis()) is False
     output = capsys.readouterr().out
-    assert "Staged changes preview:\\n" in output
-    assert "\\\\n" not in output
-    assert prompts and prompts[0].startswith("\\nSend this staged diff")
+    assert "Staged changes preview:\n" in output
+    assert r"\n" not in output
+    assert prompts and prompts[0].startswith("\nSend this staged diff")
