@@ -22,7 +22,7 @@ def _local_timestamp(value: str) -> str:
 def format_history_timeline(records: List[Dict[str, Any]]) -> str:
     """Format newest-first history records as a compact terminal timeline."""
     if not records:
-        return "No commit message history yet.\nGenerate suggestions with 'commitwise --ai-local' or '--ai-online'."
+        return "No commit message history yet.\\nGenerate suggestions with 'commitwise --ai-local' or '--ai-online'."
 
     lines = ["CommitWise History", "{} record(s) · newest first".format(len(records)), ""]
     for index, record in enumerate(records):
@@ -47,6 +47,6 @@ def format_history_timeline(records: List[Dict[str, Any]]) -> str:
         else:
             lines.append("   No suggestions recorded")
         if index < len(records) - 1:
-            lines.append("│")
+            lines.append("   " + "-" * 48)
         lines.append("")
-    return "\n".join(lines).rstrip()
+    return "\\n".join(lines).rstrip()
