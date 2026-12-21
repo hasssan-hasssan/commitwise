@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from commitwise.cli import build_parser, _run_history
 from commitwise.core.history import HistoryStore
@@ -24,6 +24,12 @@ def test_history_timeline_shows_local_time_and_selected_suggestion():
     assert "Local · qwen2.5-coder:3b" in output
     assert "★ suggestion 2 selected" in output
     assert "★ 2. feat: validate config" in output
+
+
+def test_history_timeline_separates_entries_with_dashes():
+    output = format_history_timeline([_record(), _record(selected=1)])
+    assert "   " + "-" * 48 in output
+    assert "\\n│++++++++" not in output
 
 
 def test_history_timeline_empty_state_is_helpful():
