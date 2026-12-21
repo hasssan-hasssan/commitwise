@@ -8,6 +8,14 @@ functionality and patch versions contain backward-compatible fixes.
 
 ## [Unreleased]
 
+### Added
+- Cross-platform semantic terminal colors for headings, success messages, warnings, prompts, and errors.
+- `--no-color` and standard `NO_COLOR` support, with automatic color detection for interactive terminals only.
+
+### Fixed
+- Replaced literal escaped newline sequences in CLI messages with real line breaks.
+- Kept JSON history exports and shell-completion output free of ANSI color codes.
+
 ## [0.4.0] - 2026-12-21
 
 ### Added

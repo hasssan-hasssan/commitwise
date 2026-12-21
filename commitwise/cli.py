@@ -20,11 +20,13 @@ from commitwise.providers.factory import create_provider
 from commitwise.completion import SCRIPTS
 from commitwise.profile_store import ProfileStore
 from commitwise.prompts.profiles import BUILTIN_PROFILES, get_profile_instruction
+from commitwise.terminal import configure as configure_terminal, paint, paint_history
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="commitwise", description="Commit your code Wisely ...")
     parser.add_argument("--version", "-V", action="version", version="commitwise {}".format(__version__))
+    parser.add_argument("--no-color", action="store_true", help="Disable colored terminal output.")
     provider_group = parser.add_mutually_exclusive_group()
     provider_group.add_argument("--ai-local", action="store_true", help="Generate suggestions with the local Ollama model.")
     provider_group.add_argument("--ai-online", action="store_true", help="Generate suggestions with OpenRouter.")
@@ -64,7 +66,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _show_no_staged_files(mode: str) -> None:
     command = "commitwise --ai-online" if mode == "online" else "commitwise --ai-local"
-    print("No staged files found!\\n\\nNo files have been staged for commit.\\n\\nPlease stage your changes first:\\n\\ngit add <files>\\n\\nThen run:\\n\\n{}".format(command), file=sys.stderr)
+    message = (
+        "No staged files found!\n\n"
+        "No files have been staged for commit.\n\n"
+        "Please stage your changes first:\n\n"
+        "git add <files>\n\n"
+        "Then run:\n\n{}".format(command)
+    )
+    print(paint(message, "red", sys.stderr), file=sys.stderr)
 
 
 def _run_config(args, manager):
@@ -74,10 +83,10 @@ def _run_config(args, manager):
         print(str(manager.config_path))
     elif args.config_command == "validate":
         manager.load(create=False)
-        print("Configuration is valid. Path: {}".format(manager.config_path))
+        print(paint("Configuration is valid.", "green") + " Path: {}".format(manager.config_path))
     elif args.config_command == "reset":
         manager.reset()
-        print("Configuration reset to defaults.")
+        print(paint("Configuration reset to defaults.", "green"))
     elif args.config_command == "set":
         manager.set_value(args.key, args.value)
         displayed = manager.get_masked_config()
@@ -93,22 +102,24 @@ def _run_profiles(args, store):
     if args.profile_command == "list":
         for name in sorted(BUILTIN_PROFILES):
             marker = " (active)" if data["active"] == name else ""
-            print("{} [built-in]{}".format(name, marker))
+            suffix = paint(marker, "green") if marker else marker
+            print("{} [built-in]{}".format(name, suffix))
         for name in sorted(data["custom"]):
             marker = " (active)" if data["active"] == name else ""
-            print("{} [custom]{}".format(name, marker))
+            suffix = paint(marker, "green") if marker else marker
+            print("{} [custom]{}".format(name, suffix))
     elif args.profile_command == "show":
-        print("Active profile: {}".format(data["active"]))
+        print("Active profile: {}".format(paint(data["active"], "cyan")))
         print(get_profile_instruction(data["active"], data["custom"]))
     elif args.profile_command == "create":
         store.create(args.name, args.instruction)
-        print("Created prompt profile '{}'. ".format(args.name).rstrip())
+        print(paint("Created prompt profile '{}'. ".format(args.name).rstrip(), "green"))
     elif args.profile_command == "use":
         store.use(args.name)
-        print("Active prompt profile: {}".format(args.name))
+        print(paint("Active prompt profile: {}".format(args.name), "green"))
     elif args.profile_command == "delete":
         store.delete(args.name)
-        print("Deleted custom prompt profile '{}'. ".format(args.name).rstrip())
+        print(paint("Deleted custom prompt profile '{}'. ".format(args.name).rstrip(), "green"))
     else:
         print("Use 'commitwise profile --help' to see profile commands.")
     return 0
@@ -117,36 +128,38 @@ def _run_profiles(args, store):
 def _run_history(args, store):
     if args.history_command == "clear":
         store.clear()
-        print("Suggestion history cleared.")
+        print(paint("Suggestion history cleared.", "green"))
     elif args.history_command == "show":
         records = store.read(args.limit)
         if args.json_output:
+            # JSON is a machine-readable interface: never decorate it with ANSI codes.
             print(json.dumps(records, indent=2, ensure_ascii=False))
         else:
-            print(format_history_timeline(records))
+            print(paint_history(format_history_timeline(records)))
     else:
-        print("Use 'commitwise history --help' to see history commands.")
+        print("Use 'commitwise history --help' to see configuration commands.")
     return 0
 
 
 def _show_diff_preview(analysis) -> bool:
-    print("\\nStaged changes preview:")
-    print("  Files: {}".format(len(analysis.files)))
-    print("  Insertions: +{}".format(analysis.additions))
-    print("  Deletions: -{}".format(analysis.deletions))
+    print()
+    print(paint("Staged changes preview:", "blue"))
+    print("  Files: {}".format(analysis.files and paint(len(analysis.files), "cyan") or "0"))
+    print("  Insertions: {}".format(paint("+{}".format(analysis.additions), "green")))
+    print("  Deletions: {}".format(paint("-{}".format(analysis.deletions), "red")))
     print("  Diff size: {} bytes".format(analysis.size_bytes))
     if analysis.binary:
-        print("  Binary content: detected (will be blocked by the safety scanner)")
+        print("  Binary content: {}".format(paint("detected (will be blocked by the safety scanner)", "yellow")))
     print("  Changed files:")
     for path in analysis.files:
         print("    - {}".format(repr(path)))
     try:
-        answer = input("\\nSend this staged diff to the selected AI provider? [y/N]: ").strip().lower()
+        answer = input(paint("\nSend this staged diff to the selected AI provider? [y/N]: ", "yellow")).strip().lower()
     except (EOFError, KeyboardInterrupt):
-        print("\\nPreview cancelled.")
+        print(paint("\nPreview cancelled.", "yellow"))
         return False
     if answer not in ("y", "yes"):
-        print("Generation cancelled. No AI request was made.")
+        print(paint("Generation cancelled. No AI request was made.", "yellow"))
         return False
     return True
 
@@ -154,10 +167,14 @@ def _show_diff_preview(analysis) -> bool:
 def _run_doctor(manager):
     results = DiagnosticRunner(manager).run()
     for result in results:
-        print("[{}] {}: {}".format(result.status, result.name, result.detail))
+        color = {"PASS": "green", "WARN": "yellow", "FAIL": "red"}.get(result.status, "cyan")
+        status = paint("[{}]".format(result.status), color)
+        print("{} {}: {}".format(status, result.name, result.detail))
     failures = sum(result.status == "FAIL" for result in results)
     warnings = sum(result.status == "WARN" for result in results)
-    print("\\nDiagnostics: {} passed, {} warning(s), {} failure(s).".format(sum(result.status == "PASS" for result in results), warnings, failures))
+    passed = sum(result.status == "PASS" for result in results)
+    summary = "\nDiagnostics: {} passed, {} warning(s), {} failure(s).".format(passed, warnings, failures)
+    print(paint(summary, "red" if failures else "yellow" if warnings else "green"))
     return 1 if failures else 0
 
 
@@ -176,7 +193,8 @@ def _run_generation(mode, manager, profiles=None, history=None):
         raise SecretScanError("Secret scanning failed; generation was blocked for safety.") from exc
     if findings:
         raise SecretsDetectedError(findings)
-    print("Generating with {} using '{}' prompt profile.".format("Ollama" if mode == "local" else "OpenRouter", profile_data["active"]))
+    provider_name = "Ollama" if mode == "local" else "OpenRouter"
+    print(paint("Generating with {}".format(provider_name), "cyan") + " using '{}' prompt profile.".format(profile_data["active"]))
     provider = create_provider(mode, config)
     generator = CommitMessageGenerator(provider)
     try:
@@ -185,57 +203,61 @@ def _run_generation(mode, manager, profiles=None, history=None):
         if "profile_instruction" not in str(exc):
             raise
         suggestions = generator.generate(analysis.diff)
-    print("\\nCommit message suggestions:\\n")
+    print()
+    print(paint("Commit message suggestions:", "blue"))
+    print()
     for index, suggestion in enumerate(suggestions, start=1):
-        print("{}. {}".format(index, suggestion))
+        print("{}. {}".format(paint(index, "green"), suggestion))
     selected_index = None
     try:
-        selected = input("\\nSelect a suggestion to copy [1-3, q to quit]: ").strip()
+        selected = input(paint("\nSelect a suggestion to copy [1-3, q to quit]: ", "yellow")).strip()
     except (EOFError, KeyboardInterrupt):
         selected = "q"
-        print("\\nSelection cancelled.")
+        print(paint("\nSelection cancelled.", "yellow"))
     if selected in ("1", "2", "3"):
         selected_index = int(selected)
         message = suggestions[selected_index - 1]
         try:
             pyperclip.copy(message)
-            print("\\nCopied to clipboard. Run this yourself when ready:")
-            print('git commit -m "{}"'.format(message.replace('"', '\\\\"')))
+            print(paint("\nCopied to clipboard.", "green") + " Run this yourself when ready:")
+            print('git commit -m "{}"'.format(message.replace('"', '\\"')))
         except pyperclip.PyperclipException:
-            print("\\nClipboard is unavailable. Copy the message manually:")
+            print(paint("\nClipboard is unavailable. Copy the message manually:", "yellow"))
             print(message)
     elif selected.lower() == "q":
         print("No suggestion selected.")
     else:
-        print("Invalid selection. No message was copied.", file=sys.stderr)
+        print(paint("Invalid selection. No message was copied.", "red"), file=sys.stderr)
         return 2
     if history:
         try:
             model = config["local"]["model"] if mode == "local" else config["online"]["model"]
             history.append(mode, model, suggestions, selected_index)
         except (OSError, ValueError) as exc:
-            print("Warning: unable to save local suggestion history: {}".format(exc), file=sys.stderr)
+            print(paint("Warning: unable to save local suggestion history: {}".format(exc), "yellow"), file=sys.stderr)
     return 0
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    configure_terminal(getattr(args, "no_color", False))
     manager = ConfigManager()
     profiles, history = ProfileStore(), HistoryStore()
+    mode = "local" if args.ai_local else "online" if args.ai_online else None
     try:
         if args.command == "doctor":
             return _run_doctor(manager)
         if args.command == "config":
             return _run_config(args, manager)
         if args.command == "completion":
+            # Shell completion output must remain byte-for-byte shell code.
             print(SCRIPTS[args.shell], end="")
             return 0
         if args.command == "profile":
             return _run_profiles(args, profiles)
         if args.command == "history":
             return _run_history(args, history)
-        mode = "local" if args.ai_local else "online" if args.ai_online else None
         if mode is None:
             parser.print_help()
             return 0
@@ -244,16 +266,18 @@ def main(argv: Optional[List[str]] = None) -> int:
         _show_no_staged_files(mode)
         return 1
     except DiffTooLargeError as exc:
-        print("Staged diff is too large ({} bytes; limit: {} bytes).\\nSplit the changes into smaller commits and try again.".format(exc.actual_size, exc.maximum_size), file=sys.stderr)
+        message = "Staged diff is too large ({} bytes; limit: {} bytes).\nSplit the changes into smaller commits and try again.".format(exc.actual_size, exc.maximum_size)
+        print(paint(message, "red", sys.stderr), file=sys.stderr)
         return 1
     except TRANSIENT_ERRORS as exc:
-        print("The AI provider failed after three attempts.\\n{}".format(exc), file=sys.stderr)
+        message = "The AI provider failed after three attempts.\n{}".format(exc)
+        print(paint(message, "red", sys.stderr), file=sys.stderr)
         return 1
     except (CommitWiseError, ConfigError, ValueError) as exc:
-        print("Error: {}".format(exc), file=sys.stderr)
+        print(paint("Error: {}".format(exc), "red", sys.stderr), file=sys.stderr)
         return 1
     except KeyboardInterrupt:
-        print("\\nCancelled.")
+        print(paint("\nCancelled.", "yellow"))
         return 130
 
 
