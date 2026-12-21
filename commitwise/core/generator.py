@@ -19,12 +19,9 @@ class CommitMessageGenerator:
         """Return validated suggestions, retrying only transient provider errors."""
         for attempt in range(1, self.max_attempts + 1):
             try:
+                if profile_instruction is None:
+                    return self.provider.generate(diff)
                 return self.provider.generate(diff, profile_instruction=profile_instruction)
-            except TypeError as exc:
-                # Preserve compatibility with simple third-party/test provider implementations.
-                if "profile_instruction" not in str(exc):
-                    raise
-                return self.provider.generate(diff)
             except TRANSIENT_ERRORS:
                 if attempt >= self.max_attempts:
                     raise
